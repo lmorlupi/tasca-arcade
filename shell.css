@@ -291,7 +291,8 @@ ol.help b { color: #ffe27a; }
 .playing .pad-toggle { display: flex !important; }
 .playing .meta { flex: 0 0 auto; gap: 4px; }
 .playing .meta .pill { display: none; }
-.playing .meta button { min-height: 30px; }
+.playing .meta button { min-height: 30px; font-size: 12px; }
+.playing .meta span { background: #141422; }
 .playing .pad { flex: 0 0 auto; height: calc(var(--e) * 16.2); margin-top: 6px; margin-bottom: 0; }
 /* In partita la croce cresce del 30% rispetto alla scala compatta .74. */
 .playing .dpad { transform: scale(.962); transform-origin: center; flex-shrink: 0; }
@@ -318,12 +319,9 @@ ol.help b { color: #ffe27a; }
 }
 .playing .bezel { display: flex; flex-direction: column; }
 .playing .screen { display: flex; align-items: center; justify-content: center; }
-.playing .gbc { position: fixed; top: 0; left: 50%; transform: translateX(-50%); }
+.playing .gbc { position: fixed; top: 0; left: 0; right: 0; margin-inline: auto; }
 /* I giochi a tutta altezza seguono i bordi anche quando Safari ricalcola il viewport. */
 .playing.fill-height .gbc { bottom: 0; height: auto; max-height: none; }
-@media (orientation: landscape) {
-  .playing.landscape-ok .gbc { left: 0; transform: none; }
-}
 @media (orientation: landscape) and (max-height: 520px) {
   body:not(.playing) .gbc { height: 100dvh; max-height: 100dvh; width: min(100vw, 640px); display: flex; flex-direction: column; padding: 2px; }
   body:not(.playing) .bezel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }

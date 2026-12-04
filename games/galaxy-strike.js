@@ -129,12 +129,12 @@ registerGame({
       if (challenge) buildChallenge(); else buildFormation();
       arp([523, 659, 784, 1047], 0.1, 'square', 0.03);
     };
-    const respawn = () => { deadT = 0; ship.x = W / 2; ship.inv = 1.6; ship.dual = false; };
+    const respawn = () => { deadT = 0; ship.x = W / 2; ship.inv = 2.4; ship.dual = false; ship.shield = true; };
     const saved = () => api.store.get('stage', 1);
     const newGame = (from = 1) => {
       score = 0; reserve = 2; stage = from; nextExtra = 20000; fired = 0; hitsTotal = 0;
       api.fx.clear(); texts = []; deadT = 0; finalDeath = false; cd = 0; capt = null; rescue = null;
-      ship = { x: W / 2, inv: 0, dual: false };
+      ship = { x: W / 2, inv: 0, dual: false, shield: true };
       spawnStage(); state = 'play';
     };
     const endGame = () => {
@@ -148,6 +148,13 @@ registerGame({
         ship.dual = false; ship.inv = 1.4;
         boom(hx > ship.x ? ship.x + 13 : ship.x - 13, SHIP_Y, '#eef1ff', 16); api.haptic(40); sfx.ship(); api.fx.shake(4, 0.25);
         ebullets = []; return;
+      }
+      if (ship.shield) {
+        ship.shield = false; ship.inv = 1.6;
+        ebullets = [];
+        boom(ship.x, SHIP_Y, '#6ad0ff', 12); api.haptic(18); sfx.hit();
+        flash('SCUDO ESAURITO');
+        return;
       }
       boom(ship.x, SHIP_Y, '#eef1ff', 22); api.haptic(50); sfx.ship(); ebullets = [];
       api.fx.shake(7, 0.45); api.fx.flash('#e5413b', 0.25, 0.4);
@@ -573,8 +580,14 @@ registerGame({
       if (capt) {
         const u = Math.min(1, capt.t / 1.6), q = u * u, b = capt.boss;
         g.save(); g.translate(capt.x0 + (b.x - capt.x0) * q, SHIP_Y + (b.y + 16 - SHIP_Y) * q); g.rotate(capt.t * 9); g.scale(1 - 0.35 * q, 1 - 0.35 * q); drawShip(0, 0, 1); g.restore();
-      } else if (deadT <= 0 && !(ship.inv > 0 && ((ship.inv * 10) | 0) % 2 === 0)) {
-        if (ship.dual) { drawShip(ship.x - 13, SHIP_Y); drawShip(ship.x + 13, SHIP_Y); } else drawShip(ship.x, SHIP_Y);
+      } else if (deadT <= 0) {
+        if (ship.shield) {
+          g.strokeStyle = '#6ad0ff'; g.lineWidth = 1.5;
+          g.beginPath(); g.ellipse(ship.x, SHIP_Y, ship.dual ? 31 : 19, 20, 0, 0, TAU); g.stroke();
+        }
+        if (!(ship.inv > 0 && ((ship.inv * 10) | 0) % 2 === 0)) {
+          if (ship.dual) { drawShip(ship.x - 13, SHIP_Y); drawShip(ship.x + 13, SHIP_Y); } else drawShip(ship.x, SHIP_Y);
+        }
       }
       texts.forEach(t => text(t.s, t.x, t.y, 12, 'center', '#f5d31c'));
 

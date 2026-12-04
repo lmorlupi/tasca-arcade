@@ -11,7 +11,8 @@ registerGame({
     const { cv, g, held } = api;
     let W = cv.width, H = cv.height;
     const PAD_H = 12, R = 5.5, COLS = 13, BH = 13, TOP = 78, WALL_T = 56, SIDE = 10;
-    let PAD_Y = H - 78, BW = (W - SIDE * 2) / COLS;
+    const PAD_BOTTOM_OFFSET = 122; // Spazio per trascinare il dito sotto la racchetta.
+    let PAD_Y = H - PAD_BOTTOM_OFFSET, BW = (W - SIDE * 2) / COLS;
 
     // Colori e punteggi (w bianco, o arancio, c azzurro, g verde, r rosso, b blu, m viola, y giallo, s argento, G oro)
     const BR = {
@@ -300,7 +301,7 @@ registerGame({
     bricks = []; resetBall();
     return {
       onPress: act, onPointer,
-      onResize(w,h) { const sx=(w-SIDE*2)/(W-SIDE*2),sy=(h-78-WALL_T)/(PAD_Y-WALL_T),oldBW=BW;W=w;H=h;PAD_Y=H-78;BW=(W-SIDE*2)/COLS;pad.x=SIDE+(pad.x-SIDE)*sx;
+      onResize(w,h) { const sx=(w-SIDE*2)/(W-SIDE*2),sy=(h-PAD_BOTTOM_OFFSET-WALL_T)/(PAD_Y-WALL_T),oldBW=BW;W=w;H=h;PAD_Y=H-PAD_BOTTOM_OFFSET;BW=(W-SIDE*2)/COLS;pad.x=SIDE+(pad.x-SIDE)*sx;
         bricks.forEach(b=>{b.x=SIDE+(b.x-SIDE)/oldBW*BW;b.w=BW-1.5;});
         for(const list of [balls,caps,enemies,bolts]) for(const b of list){b.x=SIDE+(b.x-SIDE)*sx;b.y=WALL_T+(b.y-WALL_T)*sy;if('vx'in b){b.vx*=sx;b.vy*=sy;}}
         target=null;touching=false;

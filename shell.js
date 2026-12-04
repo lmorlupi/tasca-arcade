@@ -715,7 +715,7 @@
   }, { passive: false });
   // Fuori dal catalogo ogni tocco ha già i suoi eventi puntatore: fermare il tocco "classico" toglie al
   // browser ogni appiglio per lo zoom del doppio tap. Catalogo e avvio usano il click nativo.
-  document.addEventListener('touchstart', e => { if (!e.target.closest('.menu, #boot')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchstart', e => { if (e.cancelable && !e.target.closest('.menu, #boot')) e.preventDefault(); }, { passive: false });
   document.addEventListener('touchmove', e => { if (e.scale && e.scale !== 1) e.preventDefault(); }, { passive: false });
   document.addEventListener('dblclick', e => e.preventDefault());
   // Se la pagina è rimasta ingrandita da un pizzico precedente, riporta lo zoom a 1 (meglio che si può).
