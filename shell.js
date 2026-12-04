@@ -1029,6 +1029,7 @@
   };
   window.Shell = {
     async start() {
+      document.documentElement.classList.toggle('ios-standalone', navigator.standalone === true);
       if (mode === 'boot') menuEl.inert = true;
       syncFullscreenControls();
       await loadCatalog();

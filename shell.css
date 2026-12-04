@@ -293,6 +293,10 @@ ol.help b { color: #ffe27a; }
 .playing .meta .pill { display: none; }
 .playing .meta button { min-height: 30px; font-size: 12px; }
 .playing .meta span { background: #141422; }
+/* Nelle web app iOS già installate la sfocatura di sistema può scendere oltre la safe area. */
+@media (orientation: portrait) {
+  .ios-standalone .playing .meta { margin-top: 32px; }
+}
 .playing .pad { flex: 0 0 auto; height: calc(var(--e) * 16.2); margin-top: 6px; margin-bottom: 0; }
 /* In partita la croce cresce del 30% rispetto alla scala compatta .74. */
 .playing .dpad { transform: scale(.962); transform-origin: center; flex-shrink: 0; }
