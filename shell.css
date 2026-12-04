@@ -293,10 +293,6 @@ ol.help b { color: #ffe27a; }
 .playing .meta .pill { display: none; }
 .playing .meta button { min-height: 30px; font-size: 12px; }
 .playing .meta span { background: #141422; }
-/* Nelle web app iOS già installate la sfocatura di sistema può scendere oltre la safe area. */
-@media (orientation: portrait) {
-  .ios-standalone .playing .meta { margin-top: 32px; }
-}
 .playing .pad { flex: 0 0 auto; height: calc(var(--e) * 16.2); margin-top: 6px; margin-bottom: 0; }
 /* In partita la croce cresce del 30% rispetto alla scala compatta .74. */
 .playing .dpad { transform: scale(.962); transform-origin: center; flex-shrink: 0; }
@@ -349,4 +345,17 @@ ol.help b { color: #ffe27a; }
   .playing.landscape-ok:not(.padless) .dpad { grid-column: 1; grid-row: 2; align-self: center; justify-self: center; }
   .playing.landscape-ok:not(.padless) .ab { grid-column: 3; grid-row: 2; align-self: center; justify-self: center; transform: translateX(-6px) rotate(-12deg) scale(.9); }
   .playing.landscape-ok.large-pad:not(.padless) .gbc { grid-template-columns: 168px minmax(0, 1fr) 128px; }
+}
+
+/* Su schermi touch la barra resta sotto il campo, lontana dalla sfocatura di sistema. */
+@media (any-pointer: coarse) {
+  .playing .gbc { --game-toolbar-height: 36px; }
+  .playing .bezel { order: -1; }
+  .playing .meta { height: var(--game-toolbar-height); margin: 0; }
+  .playing.padless.pad-peek .pad { bottom: calc(max(2px, env(safe-area-inset-bottom)) + var(--game-toolbar-height)); }
+}
+@media (any-pointer: coarse) and (orientation: landscape) {
+  .playing.landscape-ok:not(.padless) .gbc { grid-template-rows: minmax(0, 1fr) var(--game-toolbar-height); }
+  .playing.landscape-ok:not(.padless) .meta { grid-row: 2; }
+  .playing.landscape-ok:not(.padless) :is(.bezel, .dpad, .ab) { grid-row: 1; }
 }
