@@ -199,6 +199,11 @@
         if (p.k < 1) top.push([c, p, o]); else paint(g, c, p, o);
       },
       from(c, x, y, w, o) { o = o || {}; spawn.set(c, { x, y, w, a: o.angle || 0, f: o.back ? 0 : 1, delay: o.delay || 0 }); },
+      place(c, x, y, w) {
+        const p = { x, y, w, a: 0, f: 1 };
+        spawn.delete(c);
+        M.set(c, { s: p, d: p, t: 0, dur: 0, delay: 0 });
+      },
       away(c, x, y, w, o) {
         o = o || {}; const e = M.get(c); M.delete(c);
         if (!e) return;

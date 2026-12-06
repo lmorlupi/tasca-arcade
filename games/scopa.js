@@ -17,6 +17,7 @@ registerGame({
     const S = Math.min(CW / VW, CH / VH), OX = (CW - VW * S) / 2, OY = (CH - VH * S) / 2;
     const PRIM = { 7: 21, 6: 18, 1: 16, 5: 15, 4: 14, 3: 13, 2: 12, 8: 10, 9: 10, 10: 10 };
     let wins = api.store.get('wins', 0);
+    let drag = null;
     let state = 'title', time = 0, deck, table, hand, cpuHand, capP, capC, scoreP, scoreC, scopeP, scopeC, turn, lastCap, selI = -1, wait = 0, msg = '', msgT = 0, opts = [], choiceCard = -1, hint = null, result = null;
     const flash = t => { msg = t; msgT = 1.6; };
     const mv = Cards.motion();
@@ -35,6 +36,7 @@ registerGame({
       return sums(table, c.n);
     };
     const newGame = () => {
+      drag = null; selI = -1;
       deck = Cards.shuffle(Cards.deck()); table = []; hand = []; cpuHand = []; capP = []; capC = []; scopeP = 0; scopeC = 0; lastCap = null; result = null;
       mv.reset();
       for (let i = 0; i < 4; i++) { table.push(deck.pop()); fromDeck(table[i], i * 0.1); }
@@ -85,8 +87,25 @@ registerGame({
     const tableRect = (i, len = table.length) => { const per = 5, w = 56, gap = 8, col = i % per, row = (i / per) | 0, n = Math.min(per, len - row * per), tot = n * w + (n - 1) * gap, x0 = (VW - tot) / 2; return { x: x0 + col * (w + gap), y: 150 + row * 96, w, h: w * 1.5 }; };
     const optRect = k => ({ x: 20 + (k % 2) * 160, y: 440 + ((k / 2) | 0) * 40, w: 150, h: 34 });
     const onPointer = e => {
-      if (e.type !== 'down') return;
       const x = (e.x - OX) / S, y = (e.y - OY) / S;
+      if (drag) {
+        if (e.id !== drag.id || e.type === 'down') return;
+        const d = drag;
+        if (e.cancelled) { drag = null; return; }
+        if (Math.hypot(x - d.startX, y - d.startY) >= 6) d.moved = true;
+        if (d.moved) {
+          d.x = x - d.grabX; d.y = y - d.grabY;
+          mv.place(hand[d.i], d.x, d.y, d.w);
+        }
+        if (e.type !== 'up') return;
+        drag = null;
+        if (d.moved) {
+          if (x >= 0 && x <= VW && y >= 120 && y < 456) tryPlay(d.i);
+        } else if (selI === d.i) tryPlay(d.i);
+        else { selI = d.i; api.beep(900, 0.02, 'triangle', 0.05); }
+        return;
+      }
+      if (e.type !== 'down') return;
       if (state === 'title' || state === 'end') { newGame(); return; }
       if (state === 'pause') { state = 'play'; return; }
       if (state === 'choose') {
@@ -94,7 +113,13 @@ registerGame({
         state = 'play'; opts = []; return;
       }
       if (state === 'play' && turn === 'P' && wait <= 0) {
-        for (let i = 0; i < hand.length; i++) { const r = handRect(i); if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h + 24) { if (selI === i) tryPlay(i); else { selI = i; api.beep(900, 0.02, 'triangle', 0.05); } return; } }
+        for (let i = 0; i < hand.length; i++) {
+          const r = handRect(i);
+          if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h + 24) {
+            drag = { id: e.id, i, startX: x, startY: y, grabX: x - r.x, grabY: y - r.y, w: r.w, moved: false };
+            return;
+          }
+        }
         selI = -1;
       }
     };
@@ -104,6 +129,7 @@ registerGame({
       else { opts = os; choiceCard = i; state = 'choose'; }
     };
     const act = k => {
+      if (drag && ['left', 'right', 'a', 'start', 'select'].includes(k)) drag = null;
       if (k === 'start') { if (state === 'title' || state === 'end') newGame(); else if (state === 'play') state = 'pause'; else if (state === 'pause') state = 'play'; }
       else if (k === 'left' || k === 'right') { if (state === 'play' && turn === 'P' && hand.length) { selI = selI < 0 ? 0 : (selI + (k === 'right' ? 1 : -1) + hand.length) % hand.length; api.beep(900, 0.02, 'triangle', 0.05); } }
       else if (k === 'a' && state === 'play' && turn === 'P' && selI >= 0 && wait <= 0) tryPlay(selI);
@@ -120,7 +146,7 @@ registerGame({
         text('SCOPA', VW / 2, 120, 50, 'center', '#ffe66a');
         Cards.draw(g, { s: 0, n: 7 }, 70, 200, 70, { angle: -0.15 }); Cards.draw(g, { s: 2, n: 3 }, 140, 192, 70, { angle: -0.03 }); Cards.draw(g, { s: 1, n: 4 }, 210, 192, 70, { angle: 0.1 });
         if (((performance.now() / 500) | 0) % 2 === 0) text('TOCCA PER INIZIARE', VW / 2, 370, 16, 'center');
-        text('PRENDI LE CARTE CON LO STESSO VALORE O LA STESSA SOMMA', VW / 2, 410, 10, 'center', '#cfe3f5'); text('TOCCA UNA CARTA, POI DI NUOVO PER GIOCARLA', VW / 2, 428, 10, 'center', '#cfe3f5');
+        text('PRENDI LE CARTE CON LO STESSO VALORE O LA STESSA SOMMA', VW / 2, 410, 10, 'center', '#cfe3f5'); text('TRASCINA UNA CARTA SUL TAVOLO O TOCCALA DUE VOLTE', VW / 2, 428, 10, 'center', '#cfe3f5');
         text('PARTITE VINTE ' + wins, VW / 2, 470, 13, 'center'); g.restore(); return;
       }
       g.fillStyle = 'rgba(6,16,32,.7)'; g.fillRect(0, 0, VW, 44); text('TU ' + capP.length + ' · SCOPE ' + scopeP, 12, 8, 12, 'left', '#ffe66a'); text('CPU ' + capC.length + ' · SCOPE ' + scopeC, VW - 12, 8, 12, 'right', '#ffe66a'); text('MAZZO ' + deck.length, VW / 2, 26, 11, 'center', '#cfe3f5');
@@ -130,18 +156,23 @@ registerGame({
       const lay = state === 'show' && hint && hint.took.length ? hint.before : table;
       lay.forEach((t, i) => { const r = tableRect(i, lay.length); mv.card(g, t, r.x, r.y, r.w, { sel: hint && hint.took.includes(t) }); });
       if (lay !== table) { const r = tableRect(lay.indexOf(hint.took[0]), lay.length); mv.card(g, hint.card, r.x + 8, r.y + 12, r.w, { sel: true, lift: true }); }
+      hand.forEach((c, i) => {
+        if (drag && drag.moved && drag.i === i) return;
+        const r = handRect(i);
+        mv.card(g, c, r.x, r.y, r.w, { sel: i === selI, lift: i === selI, dim: !(state === 'play' && turn === 'P') });
+      });
+      mv.flush(g);
+      if (drag && drag.moved) mv.card(g, hand[drag.i], drag.x, drag.y, drag.w, { sel: true, lift: true });
       if (state === 'choose') opts.forEach((o, k) => { const r = optRect(k); g.fillStyle = '#ffe66a'; g.beginPath(); g.roundRect(r.x, r.y, r.w, r.h, 8); g.fill(); text('PRENDI ' + o.map(i => table[i].n).join('+'), r.x + r.w / 2, r.y + 9, 13, 'center', '#1a1000'); });
       if (state === 'choose') text('SCEGLI COSA PRENDERE', VW / 2, 418, 12, 'center', '#ffe66a');
-      hand.forEach((c, i) => { const r = handRect(i); mv.card(g, c, r.x, r.y, r.w, { sel: i === selI, lift: i === selI, dim: !(state === 'play' && turn === 'P') }); });
-      mv.flush(g);
       if (msgT > 0 && state !== 'choose') text(msg, VW / 2, 418, 13, 'center', '#ffe66a');
-      if (state === 'play' && turn === 'P' && wait <= 0 && state !== 'choose') text(selI >= 0 ? 'TOCCA DI NUOVO PER GIOCARE' : 'SCEGLI UNA CARTA', VW / 2, 572, 11, 'center', '#cfe3f5');
+      if (state === 'play' && turn === 'P' && wait <= 0 && !drag?.moved) text(selI >= 0 ? 'TOCCA DI NUOVO PER GIOCARE' : 'TRASCINA UNA CARTA SUL TAVOLO', VW / 2, 572, 11, 'center', '#cfe3f5');
       if (state === 'pause') banner(['PAUSA', 'START']);
       if (state === 'end') banner([result.P > result.C ? 'HAI VINTO!' : result.C > result.P ? 'HAI PERSO' : 'PAREGGIO', ...result.rows, 'PUNTI ' + result.P + ' A ' + result.C, 'TOCCA']);
       g.restore();
     };
     return {
-      onPress: act, onPointer, onHide() { if (state === 'play') state = 'pause'; },
+      onPress: act, onPointer, onHide() { drag = null; if (state === 'play') state = 'pause'; },
       update, render,
       debug: { newGame, get state() { return state; }, get hand() { return hand; }, get table() { return table; }, get turn() { return turn; }, get wait() { return wait; }, tryPlay, get result() { return result; }, get opts() { return opts; }, choose(k) { const ci = choiceCard, o = opts[k]; opts = []; apply('P', ci, o); } },
     };
