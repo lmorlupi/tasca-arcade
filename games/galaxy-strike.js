@@ -14,6 +14,7 @@ registerGame({
     const SHIP_Y = H - 62;
     const DX = 27, DY = 27, TOP = 78;
     const TAU = Math.PI * 2, HP = Math.PI / 2;
+    const ENEMY_FLIGHT_SPEED = 0.88, ENEMY_SHOT_SPEED = 0.85;
     const PAL = ['#070b18', '#1f2744', '#5a6aa0', '#eef1ff'];
 
     // Sprite nuovi a due fotogrammi: ape, farfalla, boss, scorpione, razza,
@@ -165,7 +166,7 @@ registerGame({
     const aimShot = e => {
       if (ebullets.length >= 3 + Math.min(4, stage)) return;
       const dx = attackX() - e.x, dy = SHIP_Y - e.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(230, 140 + stage * 6);
-      ebullets.push({ x: e.x, y: e.y + 8, vx: dx / d * sp, vy: Math.max(60, dy / d * sp) });
+      ebullets.push({ x: e.x, y: e.y + 8, vx: dx / d * sp * ENEMY_SHOT_SPEED, vy: Math.max(60, dy / d * sp) * ENEMY_SHOT_SPEED });
     };
 
     // --- movimenti dei nemici ---
@@ -364,12 +365,14 @@ registerGame({
     };
 
     const updateEnemies = dt => {
-      sway = Math.sin(time * 0.8) * 16; breath = 0.5 + 0.5 * Math.sin(time * 1.25);
+      const flightDt = dt * ENEMY_FLIGHT_SPEED;
+      const flightTime = time * ENEMY_FLIGHT_SPEED;
+      sway = Math.sin(flightTime * 0.8) * 16; breath = 0.5 + 0.5 * Math.sin(flightTime * 1.25);
       const cs = 1 + stage * 0.02;
       for (const e of enemies) {
         if (e.dead || e.state === 'wait') continue;
         if (e.state === 'ch') {
-          e.t += dt * cs;
+          e.t += flightDt * cs;
           const p = CH[e.gi](e.t), q = CH[e.gi](e.t + 0.03);
           e.x = p.x; e.y = p.y; e.th = Math.atan2(q.y - p.y, q.x - p.x);
           if (e.t > 0.6 && (e.y > H + 30 || e.y < -60 || e.x < -50 || e.x > W + 50)) e.dead = true;
@@ -381,7 +384,7 @@ registerGame({
           continue;
         }
         if (e.state === 'mutant') {
-          e.t += dt; const t = Math.max(0, e.t), b = e.group, k = b.x < W / 2 ? 1 : -1, speed = Math.min(245, 138 + stage * 3);
+          e.t += flightDt; const t = Math.max(0, e.t), b = e.group, k = b.x < W / 2 ? 1 : -1, speed = Math.min(245, 138 + stage * 3);
           const path = u => {
             if (e.type === 3) return [b.x + k * (Math.sin(u * 2) * 58 + u * 15), b.y + u * speed * .78];
             if (e.type === 4) return [b.x + (e.member - 1) * (14 + 34 * Math.sin(Math.min(1, u) * HP)) + Math.sin(u * 2.7) * 42, b.y + u * speed * .8];
@@ -391,11 +394,11 @@ registerGame({
           if (e.y > H + 38 || e.x < -70 || e.x > W + 70) e.dead = true;
         }
         else if (e.state === 'enter') {
-          turtle(e, dt);
+          turtle(e, flightDt);
           if (e.si >= e.sc.length) startHome(e);
         } else if (e.state === 'home') {
           const h = e.h, s = slotOf(e);
-          h.t += dt; const u = Math.min(1, h.t / h.T), m = 1 - u;
+          h.t += flightDt; const u = Math.min(1, h.t / h.T), m = 1 - u;
           e.x = m * m * h.x0 + 2 * m * u * h.cx + u * u * s.x; e.y = m * m * h.y0 + 2 * m * u * h.cy + u * u * s.y;
           let th = Math.atan2(2 * m * (h.cy - h.y0) + 2 * u * (s.y - h.cy), 2 * m * (h.cx - h.x0) + 2 * u * (s.x - h.cx));
           if (u > 0.82) th = HP + angDiff(th, HP) * (1 - (u - 0.82) / 0.18);
@@ -404,12 +407,12 @@ registerGame({
         } else if (e.state === 'form') {
           const s = slotOf(e); e.x = s.x; e.y = s.y; e.th = HP;
         } else if (e.state === 'dive') {
-          const left = turtle(e, dt);
+          const left = turtle(e, flightDt);
           if (e.si >= e.sc.length) {
-            if (e.y < SHIP_Y - 180 && e.y > -10) steer(e, dt);
+            if (e.y < SHIP_Y - 180 && e.y > -10) steer(e, flightDt);
             e.x += Math.cos(e.th) * e.v * left; e.y += Math.sin(e.th) * e.v * left;
           }
-          enemyFire(e, dt);
+          enemyFire(e, flightDt);
           if (e.y > H + 30 || e.y < -80 || Math.abs(e.x - W / 2) > W / 2 + 80) { e.state = 'back'; e.x = slotOf(e).x; e.y = -24; e.th = HP; }
         } else if (e.state === 'escort') {
           const L = e.lead;
@@ -418,10 +421,10 @@ registerGame({
           else {
             const fx = Math.cos(L.th), fy = Math.sin(L.th);
             e.x = L.x - fx * e.oy - fy * e.ox; e.y = L.y - fy * e.oy + fx * e.ox; e.th = L.th;
-            enemyFire(e, dt);
+            enemyFire(e, flightDt);
           }
         } else if (e.state === 'beamIn') {
-          const b = e.b; b.t += dt;
+          const b = e.b; b.t += flightDt;
           const u = Math.min(1, b.t / b.T), uu = 1 - (1 - u) * (1 - u);
           const p = bz(b.x0, b.y0, b.cx, b.cy, b.x1, b.y1, uu);
           e.x = p[0]; e.y = p[1];
@@ -438,7 +441,7 @@ registerGame({
           }
         } else if (e.state === 'back') {
           const s = slotOf(e);
-          e.x += (s.x - e.x) * Math.min(1, dt * 4); e.y += (e.v || 250) * dt * 0.9; e.th = HP;
+          e.x += (s.x - e.x) * Math.min(1, flightDt * 4); e.y += (e.v || 250) * flightDt * 0.9; e.th = HP;
           if (e.y >= s.y) { e.y = s.y; e.state = 'form'; }
         }
         // contatto con la nave
