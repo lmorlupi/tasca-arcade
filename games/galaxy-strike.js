@@ -15,6 +15,7 @@ registerGame({
     const DX = 27, DY = 27, TOP = 78;
     const TAU = Math.PI * 2, HP = Math.PI / 2;
     const ENEMY_FLIGHT_SPEED = 0.88, ENEMY_SHOT_SPEED = 0.85;
+    const STARTING_RESERVE = 3;
     const PAL = ['#070b18', '#1f2744', '#5a6aa0', '#eef1ff'];
 
     // Sprite nuovi a due fotogrammi: ape, farfalla, boss, scorpione, razza,
@@ -45,7 +46,7 @@ registerGame({
     const ATT = new Set(['dive', 'escort', 'beamIn', 'beam', 'back', 'mutant']);
 
     let hi = api.store.get('hi', 0);
-    let state = 'title', score = 0, reserve = 2, stage = 1, time = 0, nextExtra = 20000;
+    let state = 'title', score = 0, reserve = STARTING_RESERVE, stage = 1, time = 0, nextExtra = 20000;
     let ship, shots, enemies, ebullets, texts, rescue, capt;
     let phase = 'intro', phaseT = 0, et = 0, attackT = 1, challenge = false, chHits = 0, chTotal = 0;
     let deadT = 0, finalDeath = false, touch = null, cd = 0, flashMsg = '', flashT = 0, beamSnd = 0, resultLines = [];
@@ -133,7 +134,7 @@ registerGame({
     const respawn = () => { deadT = 0; ship.x = W / 2; ship.inv = 2.4; ship.dual = false; ship.shield = true; };
     const saved = () => api.store.get('stage', 1);
     const newGame = (from = 1) => {
-      score = 0; reserve = 2; stage = from; nextExtra = 20000; fired = 0; hitsTotal = 0;
+      score = 0; reserve = STARTING_RESERVE; stage = from; nextExtra = 20000; fired = 0; hitsTotal = 0;
       api.fx.clear(); texts = []; deadT = 0; finalDeath = false; cd = 0; capt = null; rescue = null;
       ship = { x: W / 2, inv: 0, dual: false, shield: true };
       spawnStage(); state = 'play';
