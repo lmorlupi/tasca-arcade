@@ -351,3 +351,10 @@ ol.help b { color: #ffe27a; }
   .playing.landscape-ok:not(.padless) .meta { grid-row: 2; }
   .playing.landscape-ok:not(.padless) :is(.bezel, .dpad, .ab) { grid-row: 1; }
 }
+
+/* La sfumatura della barra di stato iOS può estendersi oltre la safe area.
+   Lasciamo in quella fascia solo il colore della scocca, anche con inset pari a zero. */
+.ios-home body .gbc { padding-top: max(72px, calc(env(safe-area-inset-top, 0px) + 40px)); }
+@media (orientation: landscape) {
+  .ios-home body .gbc { padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 16px)); }
+}

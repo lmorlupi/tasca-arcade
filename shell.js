@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const cv = $('cv'), g = cv.getContext('2d');
   const menuEl = $('menu'), bootEl = $('boot'), screenEl = $('screen');
+  document.documentElement.classList.toggle('ios-home', navigator.standalone === true);
   const games = [];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
