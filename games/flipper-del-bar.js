@@ -335,12 +335,17 @@ registerGame({
       for (let i = 0; i < 9; i++) { const sx = 130 + (i * 37) % 100, sy = 12 + (i * 53) % 18; g.globalAlpha = 0.25 + 0.25 * Math.sin(time * 2 + i * 1.7); g.fillStyle = '#ffe9a0'; g.fillRect(sx, sy, 1.5, 1.5); } g.globalAlpha = 1;
       g.fillStyle = '#0b0414'; g.fillRect(6, 6, 118, 22); g.fillRect(236, 6, 118, 22);
       g.strokeStyle = '#6b4fa0'; g.lineWidth = 1; g.strokeRect(6, 6, 118, 22); g.strokeRect(236, 6, 118, 22);
-      g.save(); g.shadowColor = '#ffb03a'; g.shadowBlur = 8; text(String(score).padStart(7, '0'), 14, 9, 17, 'left', '#ffb03a'); text(String(bonusN * 1000 * MULTS[mult]).padStart(7, '0'), 244, 9, 17, 'left', '#ff7a3a'); g.restore();
-      text('PUNTI', 8, 30, 8, 'left', '#a894d6'); text('BONUS', 238, 30, 8, 'left', '#a894d6');
-      text('FLIPPER DEL BAR', VWd / 2, 8, 9, 'center', '#ffe66a'); text('PALLINE', VWd / 2, 36, 8, 'center', '#a894d6'); for (let i = 0; i < balls; i++) { g.fillStyle = '#dfe6ff'; g.beginPath(); g.arc(VWd / 2 - (balls - 1) * 7 + i * 14, 26, 4, 0, 7); g.fill(); }
+      text(String(score).padStart(7, '0'), 14, 7, 19, 'left', '#ffcc68');
+      text(String(bonusN * 1000 * MULTS[mult]).padStart(7, '0'), 244, 7, 19, 'left', '#ffa56b');
+      const labelColor = '#e2d7ff';
+      text('PUNTI', 8, 30, 11, 'left', labelColor);
+      text('BONUS', 238, 29, 10, 'left', labelColor);
+      text('FLIPPER DEL BAR', VWd / 2, 7, 11, 'center', '#ffe66a');
+      text('PALLINE', VWd / 2, 35, 10, 'center', labelColor);
+      for (let i = 0; i < balls; i++) { g.fillStyle = '#dfe6ff'; g.beginPath(); g.arc(VWd / 2 - (balls - 1) * 7 + i * 14, 26, 4, 0, 7); g.fill(); }
       text('x' + MULTS[mult], 336, 38, 12, 'center', '#6fffa0');
-      text('TILT', 238, 38, 8, 'left', tilted ? '#ff4a4a' : '#a894d6');
-      for (let i = 0; i < 5; i++) { const on = tilted || tiltG > (i + 0.5) / 5 * 1.0 - 0.1; g.fillStyle = on ? (i > 2 || tilted ? '#ff4a4a' : '#ffb03a') : '#3a2a62'; g.fillRect(262 + i * 12, 38, 9, 6); }
+      text('TILT', 238, 40, 10, 'left', tilted ? '#ff4a4a' : labelColor);
+      for (let i = 0; i < 5; i++) { const on = tilted || tiltG > (i + 0.5) / 5 * 1.0 - 0.1; g.fillStyle = on ? (i > 2 || tilted ? '#ff4a4a' : '#ffb03a') : '#3a2a62'; g.fillRect(266 + i * 12, 42, 9, 6); }
       // fiancate di legno e metallo
       const rail = (x, w) => { const rg = g.createLinearGradient(x, 0, x + w, 0); rg.addColorStop(0, '#6b4a2a'); rg.addColorStop(0.5, '#a8774a'); rg.addColorStop(1, '#5a3a1e'); g.fillStyle = rg; g.fillRect(x, 56, w, VHd - 56); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x + 1, 56, 1.5, VHd - 56); g.strokeStyle = 'rgba(40,20,5,.35)'; g.lineWidth = 0.8; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(x + i * w / 4, 56); g.lineTo(x + i * w / 4 + (i % 2 ? 1.5 : -1.5), VHd); g.stroke(); } g.fillStyle = '#c8a050'; g.fillRect(x + (x ? 0 : w - 1.5), 56, 1.5, VHd - 56); };
       rail(0, 12); rail(VWd - 12, 12);
