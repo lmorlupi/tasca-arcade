@@ -18,8 +18,10 @@ registerGame({
     let hi = api.store.get('hi', 0);
     let state = 'title', score = 0, lives = 3, wave = 1, time = 0;
     let ship, shots, ebul, birds, boss, shootT, diveT, stageT, deadT, bannerT, bannerTxt, fireT, extra;
-    let target = null;
-    const stars = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 1.6 + .4 }));
+    let target = null, pups = [], rings = [], sparks = [], pw = { dbl: 0, ext: 0 }, trailT = 0, muzzle = 0;
+    const stars = Array.from({ length: 80 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 1.8 + .3 }));
+    const ring = (x, y, color, r1 = 40, life = .45, w = 3) => rings.push({ x, y, color, r1, life, t: 0, w });
+    const dropPup = (x, y) => { if (Math.random() < 0.14) pups.push({ x, y, type: Math.random() < 0.55 ? 'D' : 'S', t: 0 }); };
 
     const kind = () => (wave - 1) % 3;           // 0 griglia, 1 anello, 2 boss
     const diff = () => Math.floor((wave - 1) / 3);
@@ -46,7 +48,7 @@ registerGame({
     };
 
     const newGame = () => {
-      score = 0; lives = 3; wave = 1; time = 0; extra = 0; api.fx.clear();
+      score = 0; lives = 3; wave = 1; time = 0; extra = 0; api.fx.clear(); pups = []; rings = []; sparks = []; pw = { dbl: 0, ext: 0 };
       ship = { x: W / 2, y: SHIP_MAX_Y - 20, en: 100, sh: false, lock: false, inv: 1.5 };
       fireT = 0; deadT = 0; target = null; state = 'play'; spawnWave();
     };
@@ -63,7 +65,7 @@ registerGame({
 
     const killShip = () => {
       if (deadT > 0 || ship.inv > 0) return;
-      api.fx.burst(ship.x, ship.y, { n: 36, color: '#ffd27a', speed: 230, life: .8, size: 3, glow: true });
+      api.fx.burst(ship.x, ship.y, { n: 36, color: '#ffd27a', speed: 230, life: .8, size: 3, glow: true }); ring(ship.x, ship.y, '#ffd27a', 90, .6, 4); pw.dbl = 0;
       api.fx.shake(10, .4); api.fx.flash('#ffffff', .25, .5); api.haptic(60); api.beep(90, .5, 'sawtooth', .3);
       lives--; deadT = 1.4; ship.sh = false;
     };
@@ -81,6 +83,19 @@ registerGame({
       stars.forEach(s => { s.y += s.s * 28 * dt; if (s.y > H) { s.y = 0; s.x = Math.random() * W; } });
       if (state !== 'play') return;
       if (bannerT > 0) bannerT -= dt;
+      pw.dbl = Math.max(0, pw.dbl - dt); pw.ext = Math.max(0, pw.ext - dt); muzzle = Math.max(0, muzzle - dt);
+      rings.forEach(r => r.t += dt); rings = rings.filter(r => r.t < r.life);
+      sparks.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.t += dt; }); sparks = sparks.filter(p => p.t < p.life);
+      pups.forEach(u => { u.y += 90 * dt; u.t += dt; });
+      pups = pups.filter(u => {
+        if (deadT <= 0 && Math.hypot(u.x - ship.x, u.y - ship.y) < 24) {
+          if (u.type === 'D') { pw.dbl = 18; api.fx.text(u.x, u.y - 10, 'FUOCO DOPPIO', { color: '#ffd27a', size: 13 }); }
+          else { pw.ext = 15; ship.en = 100; ship.lock = false; api.fx.text(u.x, u.y - 10, 'SCUDO PLUS', { color: '#7ad8ff', size: 13 }); }
+          ring(ship.x, ship.y, u.type === 'D' ? '#ffd27a' : '#7ad8ff', 60, .5, 3); api.beep(740, .08, 'triangle', .14); setTimeout(() => api.beep(1110, .12, 'triangle', .14), 70); api.haptic(15);
+          return false;
+        }
+        return u.y < H + 20;
+      });
 
       // Nave
       if (deadT > 0) {
@@ -95,13 +110,18 @@ registerGame({
         // Scudo
         const want = held.b && !ship.lock && ship.en > 0;
         ship.sh = want;
-        if (want) { ship.en -= 55 * dt; if (ship.en <= 0) { ship.en = 0; ship.lock = true; api.beep(120, .2, 'square', .15); } }
+        if (want) { ship.en -= 55 * (pw.ext > 0 ? 0.45 : 1) * dt; if (ship.en <= 0) { ship.en = 0; ship.lock = true; api.beep(120, .2, 'square', .15); } }
         else { ship.en = Math.min(100, ship.en + (ship.lock ? 18 : 24) * dt); if (ship.lock && ship.en >= 35) ship.lock = false; }
         // Sparo
         fireT -= dt;
-        if (held.a && !ship.sh && fireT <= 0 && shots.length < 4) {
-          shots.push({ x: ship.x, y: ship.y - 16 }); fireT = 0.17; api.beep(880, .04, 'square', .08);
+        if (held.a && !ship.sh && fireT <= 0 && shots.length < (pw.dbl > 0 ? 8 : 4)) {
+          if (pw.dbl > 0) { shots.push({ x: ship.x - 8, y: ship.y - 14 }, { x: ship.x + 8, y: ship.y - 14 }); api.beep(1000, .04, 'square', .08); }
+          else { shots.push({ x: ship.x, y: ship.y - 16 }); api.beep(880, .04, 'square', .08); }
+          fireT = 0.17; muzzle = 0.06;
+          for (let i = 0; i < 2; i++) sparks.push({ x: ship.x, y: ship.y - 16, vx: (Math.random() - .5) * 90, vy: -60 - Math.random() * 60, life: .18, t: 0, c: '#ffe9a8' });
         }
+        trailT -= dt;
+        if (trailT <= 0) { trailT = 0.025; sparks.push({ x: ship.x + (Math.random() - .5) * 5, y: ship.y + 12, vx: (Math.random() - .5) * 30, vy: 90 + Math.random() * 60, life: .35, t: 0, c: Math.random() < .5 ? '#ffb02e' : '#ff5a2a' }); }
       }
 
       shots.forEach(s => s.y -= 540 * dt); shots = shots.filter(s => s.y > -10);
@@ -162,7 +182,7 @@ registerGame({
           if (Math.abs(s.x - b.x) < 15 && Math.abs(s.y - b.y) < 13) {
             s.dead = true; b.dead = true;
             addPts(b.st === 'dive' ? 80 : 30, b.x, b.y);
-            api.fx.burst(b.x, b.y, { n: 14, color: b.col, speed: 140, life: .5, size: 2.5, glow: true }); api.beep(240, .1, 'square', .1); api.haptic(10);
+            api.fx.burst(b.x, b.y, { n: 14, color: b.col, speed: 140, life: .5, size: 2.5, glow: true }); ring(b.x, b.y, b.col, 32, .35, 2.5); if (!b.away) dropPup(b.x, b.y); api.beep(240, .1, 'square', .1); api.haptic(10);
             break;
           }
         }
@@ -182,7 +202,7 @@ registerGame({
           s.dead = true; boss.hp--; api.fx.burst(boss.x, boss.y + 14, { n: 12, color: '#ff7a3c', speed: 170, life: .5, size: 3, glow: true }); api.beep(110, .12, 'sawtooth', .15); api.fx.shake(3, .12);
           if (boss.hp <= 0) {
             addPts(1500 + diff() * 500, boss.x, boss.y); api.fx.burst(boss.x, boss.y, { n: 90, color: '#ffd27a', speed: 320, life: 1.1, size: 4, glow: true });
-            api.fx.shake(14, .7); api.fx.flash('#ffffff', .4, .7); api.haptic(80); boss = null; birds = []; ebul = [];
+            api.fx.shake(14, .7); api.fx.flash('#ffffff', .4, .7); ring(boss.x, boss.y, '#ffd27a', 220, .9, 6); ring(boss.x, boss.y, '#ff7a3c', 140, .7, 4); pups.push({ x: boss.x - 20, y: boss.y, type: 'D', t: 0 }, { x: boss.x + 20, y: boss.y, type: 'S', t: 0 }); api.haptic(80); boss = null; birds = []; ebul = [];
           }
         }
         if (!boss) break;
@@ -195,7 +215,7 @@ registerGame({
       if (deadT <= 0) {
         ebul = ebul.filter(b => {
           const dd = Math.hypot(b.x - ship.x, b.y - ship.y);
-          if (ship.sh && dd < 26) { api.fx.burst(b.x, b.y, { n: 4, color: '#7ad8ff', speed: 80, life: .25, size: 2 }); return false; }
+          if (ship.sh && dd < 26) { api.fx.burst(b.x, b.y, { n: 4, color: '#7ad8ff', speed: 80, life: .25, size: 2 }); ring(ship.x, ship.y, '#7ad8ff', 34, .25, 2); return false; }
           if (dd < 9) { killShip(); return false; }
           return true;
         });
@@ -265,7 +285,12 @@ registerGame({
     const render = () => {
       const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0a0614'); gr.addColorStop(.7, '#241038'); gr.addColorStop(1, '#6a2a3a');
       g.fillStyle = gr; g.fillRect(0, 0, W, H);
-      stars.forEach(s => { g.fillStyle = 'rgba(255,240,220,' + (0.3 + s.s * 0.3) + ')'; g.fillRect(s.x, s.y, s.s, s.s); });
+      for (let i = 0; i < 3; i++) {
+        const nx = W * (0.2 + 0.3 * i) + Math.sin(time * 0.15 + i * 2) * 40, ny = ((time * 14 + i * 230) % (H + 240)) - 120;
+        const ng = g.createRadialGradient(nx, ny, 0, nx, ny, 150); ng.addColorStop(0, ['rgba(255,90,74,.10)', 'rgba(122,216,255,.08)', 'rgba(192,107,255,.10)'][i]); ng.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = ng; g.fillRect(nx - 150, ny - 150, 300, 300);
+      }
+      stars.forEach(s => { g.fillStyle = 'rgba(255,240,220,' + (0.25 + s.s * 0.3) + ')'; g.fillRect(s.x, s.y, s.s, s.s * (s.s > 1.4 ? 3 : 1)); });
       g.textBaseline = 'alphabetic'; g.textAlign = 'left';
       if (state === 'title') {
         g.textAlign = 'center';
@@ -282,7 +307,20 @@ registerGame({
       if (boss) drawBoss();
       g.fillStyle = '#ffe9a8'; g.shadowColor = '#ffb02e'; g.shadowBlur = 6; shots.forEach(s => g.fillRect(s.x - 1.5, s.y - 7, 3, 14));
       g.fillStyle = '#ff6a8a'; g.shadowColor = '#ff2a5a'; g.shadowBlur = 8; ebul.forEach(b => { g.beginPath(); g.arc(b.x, b.y, 4, 0, 7); g.fill(); });
-      g.shadowBlur = 0; drawShip();
+      g.shadowBlur = 0;
+      sparks.forEach(p => { g.globalAlpha = Math.max(0, 1 - p.t / p.life); g.fillStyle = p.c; g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }); g.globalAlpha = 1;
+      pups.forEach(u => {
+        const c = u.type === 'D' ? '#ffd27a' : '#7ad8ff', bob = Math.sin(u.t * 6) * 2;
+        g.save(); g.translate(u.x, u.y + bob); g.shadowColor = c; g.shadowBlur = 14; g.fillStyle = 'rgba(20,10,30,.85)'; g.strokeStyle = c; g.lineWidth = 2;
+        g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fill(); g.stroke(); g.shadowBlur = 0; g.fillStyle = c; g.font = 'bold 13px ui-monospace, monospace'; g.textAlign = 'center'; g.fillText(u.type === 'D' ? '2' : 'S', 0, 5); g.restore();
+      });
+      rings.forEach(r => { const k = r.t / r.life; g.strokeStyle = r.color; g.globalAlpha = 1 - k; g.lineWidth = r.w * (1 - k * 0.6); g.shadowColor = r.color; g.shadowBlur = 8; g.beginPath(); g.arc(r.x, r.y, 6 + r.r1 * k, 0, 7); g.stroke(); });
+      g.globalAlpha = 1; g.shadowBlur = 0;
+      if (muzzle > 0 && deadT <= 0) { g.fillStyle = 'rgba(255,240,180,.8)'; g.beginPath(); g.arc(ship.x, ship.y - 18, 7, 0, 7); g.fill(); }
+      drawShip();
+      // potenziamenti attivi
+      [['dbl', '#ffd27a', 'x2', 18], ['ext', '#7ad8ff', 'S+', 15]].forEach(([k, c, t, max], i) => { if (pw[k] > 0) { const y = 34 + i * 14; g.fillStyle = c; g.font = 'bold 11px ui-monospace, monospace'; g.textAlign = 'left'; g.fillText(t, 10, y + 8); g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(30, y, 60, 6); g.fillStyle = c; g.fillRect(30, y, 60 * pw[k] / max, 6); } });
+      g.textAlign = 'left';
       // HUD
       g.fillStyle = '#eef1ff'; g.font = 'bold 15px ui-monospace, monospace'; g.fillText('PUNTI ' + score, 10, 20);
       g.textAlign = 'right'; g.fillText('RECORD ' + hi, W - 10, 20);
