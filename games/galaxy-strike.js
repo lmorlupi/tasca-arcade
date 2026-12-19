@@ -94,7 +94,27 @@ registerGame({
     };
     const mk = (type, col, row, gi, i) => ({ type, col, row, gi, hp: MAXHP[type], state: 'wait', x: 0, y: -40, th: HP, v: 250, delay: 0.15 + gi * 2.5 + i * 0.13, sc: [], si: 0, st: 0 });
 
+    // Dal quadro 5 la formazione cambia forma: diamante, ali, scacchiera, poi il ciclo si ripete.
+    const FORMS = ['', 'DIAMANTE', 'ALI', 'SCACCHIERA', ''];
+    const formVariant = () => (stage < 5 ? 0 : [1, 2, 3, 4][(stage - 5) % 4]);
+    const variantCells = v => {
+      const out = [], row = (r, type, cols) => cols.forEach(c => out.push([type, c, r]));
+      const rng = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+      row(0, 2, [3, 4, 5, 6]);
+      if (v === 1) { row(1, 1, rng(2, 7)); row(2, 1, rng(1, 8)); row(3, 0, rng(2, 7)); row(4, 0, rng(3, 6)); }
+      else if (v === 2) { row(1, 1, [1, 2, 7, 8]); row(2, 1, [0, 1, 2, 7, 8, 9]); row(3, 0, [0, 1, 2, 7, 8, 9]); row(4, 0, [0, 1, 8, 9]); row(2, 0, [4, 5]); row(3, 0, [4, 5]); row(4, 0, [4, 5]); }
+      else { for (let r = 1; r <= 5; r++) row(r, r <= 2 ? 1 : 0, rng(0, 9).filter(c => (c + r) % 2 === 0)); }
+      return out;
+    };
     const buildFormation = () => {
+      const v = formVariant();
+      if (v) {
+        variantCells(v).forEach(([type, col, row], i) => {
+          const gi = row <= 1 ? 0 : row === 2 ? 1 : row === 3 ? (col < 5 ? 2 : 3) : (col < 5 ? 3 : 4);
+          enemies.push(mk(type, col, row, gi, i % 8));
+        });
+        return;
+      }
       const G = [[], [], [], [], []];
       const put = (gi, type, col, row) => G[gi].push([type, col, row]);
       [3, 4, 5, 6].forEach(c => { put(0, 2, c, 0); put(0, 1, c, 1); });
@@ -204,6 +224,11 @@ registerGame({
       e.sc = e.type === 0 ? [[0.30, k * 5.2], [0.55, -k * 5.2]]
         : e.type === 1 ? [[0.25, k * 5], [TAU / 6, -k * 6], [0.2, 0]]
         : [[0.6, k * 1.1]];
+      // Picchiate nuove nei quadri alti: zig-zag, arco largo e dardo veloce.
+      const roll = Math.random();
+      if (stage >= 6 && e.type === 0 && roll < 0.35) e.sc = [[0.2, k * 4], [0.25, -k * 7], [0.25, k * 7], [0.3, -k * 4]];
+      else if (stage >= 9 && e.type === 1 && roll < 0.4) e.sc = [[0.35, k * 4], [0.7, -k * 2.2]];
+      else if (stage >= 8 && e.type <= 1 && roll > 0.75) { e.v = Math.min(380, e.v * 1.3); e.sc = [[0.15, k * 1.5]]; }
       e.state = 'dive'; api.beep(700, 0.06, 'triangle', 0.025);
     };
     const startBossDive = (e, form) => {
@@ -604,6 +629,7 @@ registerGame({
 
       if (state === 'play' && phase === 'intro') {
         text(challenge ? 'QUADRO BONUS' : 'QUADRO ' + stage, W / 2, H * 0.44, 26, 'center', '#6ad0ff');
+        if (!challenge && FORMS[formVariant()]) text(FORMS[formVariant()], W / 2, H * 0.44 + 26, 13, 'center', '#aab3d8');
         text(challenge ? 'ABBATTILI TUTTI!' : 'PRONTO', W / 2, H * 0.44 + 38, 16, 'center');
       }
       if (state === 'play' && phase === 'result') {
