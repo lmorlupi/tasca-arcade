@@ -163,6 +163,30 @@ registerGame({
     let ghosts = [], arts = [];
 
     let beats = {}, beatQ = [], beatCur = null, beatLog = [];
+
+    const MOM = [
+      { at: 0, clk: '08:30', t: 'THE QUEUE OPENS', w1: 'Emails, calls and walk-ups: every ticket lands on your people.', w2: 'Portal, knowledge and Ava take the first wave before it reaches the desk.' },
+      { at: 9, clk: '10:00', t: 'VPN IS DOWN', w1: 'Many people, many tickets. Nobody sees it is one problem.', w2: 'One problem, not a pile of tickets.',
+        b1: 'VPN is down: every user opens a ticket, and your people work the same problem again and again.', b2: 'VPN is down: the alerts become one problem and users see the known issue on the portal. One fix, not a pile of tickets.',
+        go: () => { for (let k = 0; k < 6; k++) spawnTicket(0, true); } },
+      { at: 18, clk: '11:30', t: 'A RISKY CHANGE', w1: 'A change approved by email. Nobody knows what it touches.', w2: 'The CMDB shows what the change touches before it goes live.',
+        b1: 'A change approved by email takes down a service nobody knew depended on it.', b2: 'CMDB impact analysis flags the risky change: it is stopped before it takes the service down.',
+        go: () => ents.push({ kind: 'chg', x: W / 2, y: SPAWN_Y + 40, vy: 24, risky: true, svc: 1, hp: 2, max: 2 }) },
+      { at: 27, clk: '14:00', t: 'THE AUDIT ARRIVES', w1: 'A licence audit: weeks of spreadsheets to prove what you own.', w2: 'HAM and SAM already hold the evidence.',
+        b1: 'The licence audit arrives: your people stop to rebuild in spreadsheets what you own and who uses it.', b2: 'The licence audit closes in minutes: HAM and SAM already hold the evidence.',
+        go: () => { if (!ents.some(o => !o.dead && o.kind === 'aud')) ents.push(F.itam ? { kind: 'aud', ready: true, x: W / 2, y: SPAWN_Y + 20, vy: 16, hp: 1, max: 1 } : { kind: 'aud', x: W / 2, y: SPAWN_Y + 20, vy: 11, hp: 7, max: 7 }); } },
+      { at: 36, clk: '16:00', t: 'THE BOARD ASKS', w1: 'Which projects create value? The answer is spread across spreadsheets.', w2: 'SPM shows which demand fits the strategy.',
+        b1: 'The board asks which projects create value: nobody can say, and someone has to judge every demand by hand.', b2: 'The board asks which projects create value: SPM shows it on one page, and unaligned demand stops before it takes budget.',
+        go: () => { count('dmd', 2); ents.push({ kind: 'dmd', good: false, x: W * .35, y: SPAWN_Y, vy: 25, hp: 1, max: 1 }, { kind: 'dmd', good: true, x: W * .65, y: SPAWN_Y, vy: 25, hp: 1, max: 1 }); } },
+    ];
+    let momI = 0, momCur = null;
+    const momTick = () => {
+      while (momI < MOM.length && MONDAY_T - mondayT >= MOM[momI].at) {
+        const m = MOM[momI++]; momCur = m; if (m.go) m.go();
+        const c = monday === 2 ? '#7dffb0' : '#ff9a7a'; banner(m.clk + ' · ' + m.t, c, 2.2); api.beep(monday === 2 ? 660 : 220, .12, 'triangle', .08);
+        const txt = monday === 2 ? m.b2 : m.b1; if (txt && ebc) { beatQ.push({ txt, c, t: 0 }); beatLog.push({ txt, c, m: monday, t: time, clk: m.clk }); }
+      }
+    };
     const beat = (k, txt, c) => { if ((mode === 'monday' && !ebc) || beats[k]) return; beats[k] = 1; beatQ.push({ txt, c: c || '#9ff7e6', t: 0 }); beatLog.push({ txt, c: c || '#9ff7e6', m: monday, t: time }); };
 
     const artUp = (x, cat, lbl, c, dy) => arts.push({ x, y: AG_Y - 14 + (dy || 0), cat, c: c || '#7dffb0', lbl: lbl || 'AI KB ARTICLE', t: 0 });
@@ -268,7 +292,7 @@ registerGame({
       monday = n; if (n === 1) mondaySeed = 99 + Math.floor(Math.random() * 1e6);
       sRnd = mkRng(mondaySeed); lRnd = mkRng(mondaySeed + 17);
       wave = 4; applyKit(n === 1 ? 'none' : 'monday'); slaMax = 99; sla = 99; agent.x = W / 2; combo = 0; arcSeen = true;
-      tot = blank(); mondayT = MONDAY_T;
+      tot = blank(); mondayT = MONDAY_T; momI = 0; momCur = null;
       if (ebc && n === 2) { const a = mondays[0] || blank(); showCard({ kicker: 'WHAT YOU JUST LIVED', title: 'THIS IS TODAY', c: '#ff9a7a', line: (a.sp - a.def) + ' tickets landed on your people, ' + a.breach + ' SLA missed, ' + a.ph + ' phone calls. Same Monday, same arrivals, same team: now watch what changes.' }, () => { F = featsAt(99); state = 'switch'; cardT = 0; swNext = startWave; swFx = {}; }); return; }
       showCard(n === 1 ? (ebc ? CARD.e1 : CARD.m1) : CARD.m2, startWave);
     };
@@ -725,7 +749,7 @@ registerGame({
           if (up.dex) { const sg = ents[ents.length - 1]; say(sg.x, sg.y - 20, 'DEX: ' + CATS[sg.cat].warn, '#cfe8ff', 9); }
         }
       }
-      if (mode === 'monday') { mondayT -= dt; }
+      if (mode === 'monday') { mondayT -= dt; momTick(); }
 
       if (open && !arcTok && arcT < 1e8) { arcT -= dt; if (arcT <= 0) { arcT = 1e9; arcTok = { x: 40 + Math.random() * (W - 80), y: SPAWN_Y, t: 0 }; banner('ACE JOLLY: CATCH IT', ARC_C, 1.2); api.beep(1320, .08, 'triangle', .1); } }
       if (open && !isBoss()) {
@@ -1178,11 +1202,15 @@ registerGame({
       g.fillStyle = '#0d141f'; g.fillRect(x0, 0, w, H); g.strokeStyle = 'rgba(255,255,255,.09)'; g.lineWidth = 1; g.beginPath(); g.moveTo(w - .5, 0); g.lineTo(w - .5, H); g.stroke();
       const m2 = mode === 'monday' && monday === 2, inMon = mode === 'monday', cd = CARD['w' + wave];
       const c = inMon ? (m2 ? '#7dffb0' : '#ff9a7a') : isBoss() ? '#ff6a5a' : ACTS[act()] ? ACTS[act()].c : '#4fe0c4';
-      g.textAlign = 'left'; g.fillStyle = '#8fb8b0'; g.font = 'bold 11px' + MONO; g.fillText('THE STORY', pad, 26);
+      g.textAlign = 'left'; g.fillStyle = '#8fb8b0'; g.font = 'bold 11px' + MONO; g.fillText(inMon && (state === 'play' || state === 'summary') ? (m2 ? 'THE STORY · 2/2 WITH THE PLATFORM' : 'THE STORY · 1/2 TODAY') : 'THE STORY', pad, 26);
       let y = 50, title, watch;
       if (state === 'title') { title = 'AUTONOMOUS IT'; watch = 'Your Monday today, the switch, the same Monday with the platform.'; }
       else if (state === 'switch') { title = 'THE SWITCH'; watch = 'One platform, shared service data, AI everywhere. Every capability plugs into the same line.'; }
       else if (state === 'compare' || state === 'close') { title = 'THE SAME MONDAY, WON'; watch = 'Same arrivals, same team. The difference is the platform.'; }
+      else if (inMon && momCur && state === 'play') { title = momCur.clk + ' · ' + momCur.t; watch = m2 ? momCur.w2 : momCur.w1;
+        const dx = tw / (MOM.length - 1), ty = y - 8; g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, ty); g.lineTo(pad + tw, ty); g.stroke();
+        MOM.forEach((m, k) => { const on = MOM.indexOf(momCur) >= k; g.fillStyle = on ? c : '#2a3a4a'; g.beginPath(); g.arc(pad + k * dx, ty, m === momCur ? 5 : 3.5, 0, Math.PI * 2); g.fill(); });
+        y += 10; }
       else if (inMon) { title = m2 ? '2/2 · WITH THE PLATFORM' : '1/2 · TODAY'; watch = m2 ? 'Watch the platform stop the work before it reaches your people.' : 'Watch every ticket land on your people.'; }
       else if (isBoss()) { title = 'FINALE · MAJOR OUTAGE'; watch = 'Prevention beats firefighting: catch the signals to drop its shield.'; }
       else { title = 'CHAPTER ' + wave + (cd ? ' · ' + cd.title : ''); watch = cd ? cd.line : ''; }
@@ -1197,7 +1225,7 @@ registerGame({
       mine.forEach((b, k) => { if (full) return; const fnt = (k === 0 ? 'bold ' : '') + '11px' + MONO;
         if (y + nLines(b.txt, tw - 14, fnt) * 14 + 8 > H - foot) { full = true; return; }
         g.globalAlpha = k === 0 ? 1 : Math.max(.8, .92 - k * .03);
-        g.fillStyle = b.c; g.font = 'bold 11px' + MONO; g.textAlign = 'left'; g.fillText(m2 || (!inMon && F.portal) ? '✓' : '•', pad, y + 11);
+        g.fillStyle = b.c; g.font = 'bold 11px' + MONO; g.textAlign = 'left'; g.fillText(b.clk ? '◷' : m2 || (!inMon && F.portal) ? '✓' : '•', pad, y + 11);
         y = wrap(b.txt, pad + 14, y + 11, tw - 14, 14, fnt, k === 0 ? '#ffffff' : '#dbe9e6') + 8; g.textAlign = 'left'; g.globalAlpha = 1; });
       if (!mine.length && state === 'play') { g.fillStyle = '#8fb8b0'; g.font = '12px' + MONO; g.fillText('The first tickets are arriving…', pad, y + 13); }
       if (state === 'play' || state === 'summary') {
@@ -1503,7 +1531,7 @@ registerGame({
       g.fillStyle = 'rgba(14,26,34,.88)'; g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1; rr(4, 3, W - 8, 52, 12); g.fill(); g.stroke();
       if (WIDE && F.ai && W >= 640) { const sw = 200; g.fillStyle = 'rgba(255,255,255,.06)'; rr(W / 2 - sw / 2, 7, sw, 16, 8); g.fill(); g.fillStyle = '#9fb8b4'; g.font = '10px' + MONO; g.textAlign = 'left'; g.fillText('⌕  Ask Ava anything or search', W / 2 - sw / 2 + 10, 18.5); }
       g.textAlign = 'left'; g.fillStyle = '#eafff9'; g.font = 'bold 14px' + MONO;
-      if (mode === 'monday') { g.fillText(monday === 1 ? 'TODAY · MOSTLY MANUAL' : 'WITH AUTONOMOUS IT', 10, 17); g.textAlign = 'right'; g.fillText(Math.max(0, Math.ceil(mondayT)) + 's', W - 10, 17); }
+      if (mode === 'monday') { g.fillText(monday === 1 ? 'TODAY · MOSTLY MANUAL' : 'WITH AUTONOMOUS IT', 10, 17); g.textAlign = 'right'; g.fillText((momCur ? momCur.clk + '  ·  ' : '') + Math.max(0, Math.ceil(mondayT)) + 's', W - 10, 17); }
       else { g.fillText('SCORE ' + score, 10, 17); g.textAlign = 'right'; g.fillText('RECORD ' + hi, W - 10, 17); }
       const chip = (x, label, v) => { g.textAlign = 'left'; g.font = 'bold ' + (WIDE ? 10 : 8) + 'px' + MONO; const ok = v === 0; g.fillStyle = ok ? 'rgba(125,255,176,.12)' : 'rgba(255,90,74,.16)'; const w = g.measureText(label + ' ' + v).width + 10; rr(x, 23, w, 15, 4); g.fill(); g.fillStyle = ok ? '#7dffb0' : '#ff7a7a'; g.fillText(label + ' ' + v, x + 5, 34); return x + w + 4; };
       let cx = 10; SIX(st, mode === 'monday').forEach(([ph, , v, on]) => { if (on) cx = chip(cx, ph, v); });
