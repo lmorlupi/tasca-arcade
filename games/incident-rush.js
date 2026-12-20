@@ -1,9 +1,9 @@
-/* Autonomous IT: original game by Luca Morlupi (MIT) for Tasca Arcade. Fictional scenario, generic capabilities; game numbers are illustrative. */
+/* Incident Rush (Autonomous IT): original game by Luca Morlupi (MIT) for Tasca Arcade. Fictional scenario, generic capabilities; game numbers are illustrative. */
 registerGame({
 
   keys: { KeyA: 'a', KeyB: 'b', KeyN: 'next', PageDown: 'next', PageUp: 'b', Enter: 'next' },
   id: 'incident-rush',
-  title: 'AUTONOMOUS IT',
+  title: 'INCIDENT RUSH',
   author: 'Luca Morlupi',
   license: 'MIT',
   color: '#2fb59a',
@@ -1216,7 +1216,7 @@ registerGame({
       const c = inMon ? (m2 ? '#7dffb0' : '#ff9a7a') : isBoss() ? '#ff6a5a' : ACTS[act()] ? ACTS[act()].c : '#4fe0c4';
       g.textAlign = 'left'; g.fillStyle = '#8fb8b0'; g.font = 'bold 11px' + MONO; g.fillText(inMon && (state === 'play' || state === 'summary') ? (m2 ? 'THE STORY · 2/2 WITH THE PLATFORM' : 'THE STORY · 1/2 TODAY') : 'THE STORY', pad, 26);
       let y = 50, title, watch;
-      if (state === 'title') { title = 'AUTONOMOUS IT'; watch = 'Your Monday today, the switch, the same Monday with the platform.'; }
+      if (state === 'title') { title = 'INCIDENT RUSH'; watch = 'Your Monday today, the switch, the same Monday with the platform.'; }
       else if (state === 'switch') { title = 'THE SWITCH'; watch = 'One platform, shared service data, AI everywhere. Every capability plugs into the same line.'; }
       else if (state === 'compare' || state === 'close') { title = 'THE SAME MONDAY, WON'; watch = 'Same arrivals, same team. The difference is the platform.'; }
       else if (inMon && momCur && state === 'play') { title = momCur.clk + ' · ' + momCur.t; watch = m2 ? momCur.w2 : momCur.w1;
@@ -1296,7 +1296,7 @@ registerGame({
       footnote(H - 50); prompt(ebc ? 'SPACE  ·  WHAT THIS MEANS FOR YOU' : 'SPACE FOR THE MENU', H - 16);
     };
     const drawTitle = () => {
-      g.textAlign = 'center'; g.fillStyle = '#4fe0c4'; g.shadowColor = '#2fb59a'; g.shadowBlur = (16) * GLOW; g.font = 'bold 30px' + MONO; g.fillText('AUTONOMOUS IT', W / 2, H * .1 + 10); g.shadowBlur = 0;
+      g.textAlign = 'center'; g.fillStyle = '#4fe0c4'; g.shadowColor = '#2fb59a'; g.shadowBlur = (16) * GLOW; g.font = 'bold 30px' + MONO; g.fillText('INCIDENT RUSH', W / 2, H * .1 + 10); g.shadowBlur = 0;
       g.fillStyle = '#ffe27a'; g.font = 'bold 14px' + MONO; g.fillText('CLEAR THE DESK', W / 2, H * .1 + 34);
       drawAgent(W / 2, H * .1 + 72, false);
       g.fillStyle = '#7dffb0'; g.font = 'bold 13px' + MONO; g.fillText('0 INCIDENTS  ·  0 OUTAGES', W / 2, H * .1 + 112);
