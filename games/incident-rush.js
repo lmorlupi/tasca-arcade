@@ -12,7 +12,6 @@ registerGame({
   size: [360, 640],
   bg: '#0a1a1c',
   flexH: true,
-  slimPad: true,
   flexMin: 1.15,
   create(api) {
     const { cv, g, held } = api;
@@ -1312,7 +1311,7 @@ registerGame({
       g.textAlign = 'left'; g.fillStyle = '#8fb8b0'; g.font = 'bold 10px' + MONO;
       g.textAlign = 'center'; g.fillStyle = '#cfe0e0'; g.font = '12px' + MONO;
       g.fillText(W < 560 ? 'Today · the switch · the same Monday, won' : 'Your Monday today · the switch to one platform · the same Monday with the platform', W / 2, L.box(0)[1] + L.box(0)[3] + 30);
-      g.fillStyle = '#8fb8b0'; g.font = '11px' + MONO; g.fillText(W < 560 ? 'SPACE or A = next  ·  ← → take the controls' : 'SPACE start   ·   presenter: SPACE or clicker = next   ·   ← → take the controls', W / 2, H - 30); g.fillStyle = '#ffd27a'; g.font = 'bold 10px' + MONO; g.fillText(idleT > 4 ? 'NOBODY PLAYING · THE STORY STARTS BY ITSELF IN ' + Math.max(0, Math.ceil(12 - Math.max(idleT, cardT))) + ' s' : 'Leave it and it plays by itself · any key takes over', W / 2, H - 46);
+      g.fillStyle = '#8fb8b0'; g.font = '11px' + MONO; g.fillText(W < 560 ? 'TAP = next  ·  DRAG = move the agent' : 'SPACE start   ·   presenter: SPACE or clicker = next   ·   ← → take the controls', W / 2, H - 30); g.fillStyle = '#ffd27a'; g.font = 'bold 10px' + MONO; g.fillText(idleT > 4 ? 'NOBODY PLAYING · THE STORY STARTS BY ITSELF IN ' + Math.max(0, Math.ceil(12 - Math.max(idleT, cardT))) + ' s' : 'Leave it and it plays by itself · touch to take over', W / 2, H - 46);
       g.fillStyle = '#7aa8a0'; g.font = '12px' + MONO; g.fillText('RECORD ' + hi, W / 2, H - 12);
     };
 
