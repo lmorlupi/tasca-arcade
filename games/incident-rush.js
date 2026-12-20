@@ -54,7 +54,7 @@ registerGame({
       { id: 'dex', need: 'dex', act: 3, max: 3, name: 'DEX', desc: 'Sees PC issues earlier and adds device context.', gain: 'Value: problems found before users notice them.' },
     ];
 
-    const XLS = [{ n: 'REQUESTS.xlsx', by: 'portal', to: 'SERVICE CATALOG' }, { n: 'ASSETS.xlsx', by: 'itam', to: 'HAM · SAM' }, { n: 'CONTRACTS.xlsx', by: 'itam', to: 'CONTRACT MGMT' }, { n: 'COSTS.xlsx', by: 'spm', to: 'SPM' }];
+    const XLS = [{ n: 'REQUESTS.xlsx', by: 'portal', to: 'SERVICE CATALOG' }, { n: 'ASSETS.xlsx', by: 'itam', to: 'HAM · SAM' }, { n: 'CONTRACTS.xlsx', by: 'itam', to: 'CONTRACT MGMT' }];
     const AGENTS = [
       { id: 'itsm', on: () => F.ai, n: 'ITSM AI AGENT', c: '#9ff7e6' }, { id: 'itom', on: () => F.flow, n: 'ITOM AI AGENT', c: '#ffb0a0' }, { id: 'dex', on: () => F.dex, n: 'DEX AI AGENT', c: '#7ad8ff' }];
 
@@ -79,7 +79,7 @@ registerGame({
       { t: 'TWO MONDAYS', s: 'Today, then with the platform · 4 min' },
       { t: 'ACT 1 · INSIGHT', s: 'Manual start, then knowledge, self-service, CMDB' },
       { t: 'ACT 2 · AUTOMATION', s: 'Ava, workflows, AIOps and asset management' },
-      { t: 'ACT 3 · AUTONOMY', s: 'AI teammate, DEX, projects, Ace and the AI app builder' },
+      { t: 'ACT 3 · AUTONOMY', s: 'AI teammate, DEX, Ace and the AI app builder' },
       { t: 'FINALE · OUTAGE', s: 'Prevent to drop the shield' },
     ];
     const RANKS = [[0, 'L1 AGENT'], [2, 'PROBLEM SOLVER'], [4, 'AUTOMATION LEAD'], [5, 'ZERO HERO'], [7, 'IT LEGEND']];
@@ -125,7 +125,7 @@ registerGame({
     const act = () => (mode === 'monday' ? (monday === 2 ? 3 : 0) : actOf(wave));
     const alertsOn = () => mode === 'monday' || wave >= UNLOCK.cmdb;
     const asOn = () => mode === 'monday' || wave >= UNLOCK.kb;
-    const dmdOn = () => mode === 'monday' || wave >= UNLOCK.ai;
+    const dmdOn = () => false;
     const certOn = () => mode === 'monday' || wave >= UNLOCK.cmdb;
     const chgOn = () => mode === 'monday' || wave >= UNLOCK.portal;
     const sigsOn = () => mode === 'monday' || wave >= UNLOCK.spec;
@@ -168,29 +168,38 @@ registerGame({
       { at: 0, clk: '08:30', t: 'THE QUEUE OPENS', w1: 'Emails, calls and walk-ups: every ticket lands on your people.', w2: 'Portal, knowledge and Ava take the first wave before it reaches the desk.' },
       { at: 9, clk: '10:00', t: 'VPN IS DOWN', w1: 'Many people, many tickets. Nobody sees it is one problem.', w2: 'One problem, not a pile of tickets.',
         b1: 'VPN is down: every user opens a ticket, and your people work the same problem again and again.', b2: 'VPN is down: the alerts become one problem and users see the known issue on the portal. One fix, not a pile of tickets.',
+        sp: ['6 VPN TICKETS', 'AIOPS: ONE PROBLEM', 'KNOWN ISSUE: USERS TOLD'], tg: () => ents.find(e => !e.dead && e.kind === 'inc' && e.cat === 0),
         go: () => { for (let k = 0; k < 6; k++) spawnTicket(0, true); } },
       { at: 18, clk: '11:30', t: 'A RISKY CHANGE', w1: 'A change approved by email. Nobody knows what it touches.', w2: 'The CMDB shows what the change touches before it goes live.',
         b1: 'A change approved by email takes down a service nobody knew depended on it.', b2: 'CMDB impact analysis flags the risky change: it is stopped before it takes the service down.',
+        sp: ['RISKY CHANGE', 'CMDB: WHAT IT TOUCHES', 'STOPPED BEFORE GO-LIVE'], tg: () => ents.find(e => !e.dead && e.kind === 'chg' && e.risky),
         go: () => ents.push({ kind: 'chg', x: W / 2, y: SPAWN_Y + 40, vy: 24, risky: true, svc: 1, hp: 2, max: 2 }) },
       { at: 27, clk: '14:00', t: 'THE AUDIT ARRIVES', w1: 'A licence audit: weeks of spreadsheets to prove what you own.', w2: 'HAM and SAM already hold the evidence.',
         b1: 'The licence audit arrives: your people stop to rebuild in spreadsheets what you own and who uses it.', b2: 'The licence audit closes in minutes: HAM and SAM already hold the evidence.',
+        sp: ['LICENCE AUDIT', 'HAM + SAM: THE EVIDENCE', 'CLOSED IN MINUTES'], tg: () => ents.find(e => !e.dead && e.kind === 'aud'),
         go: () => { if (!ents.some(o => !o.dead && o.kind === 'aud')) ents.push(F.itam ? { kind: 'aud', ready: true, x: W / 2, y: SPAWN_Y + 20, vy: 16, hp: 1, max: 1 } : { kind: 'aud', x: W / 2, y: SPAWN_Y + 20, vy: 11, hp: 7, max: 7 }); } },
-      { at: 36, clk: '16:00', t: 'THE BOARD ASKS', w1: 'Which projects create value? The answer is spread across spreadsheets.', w2: 'SPM shows which demand fits the strategy.',
-        b1: 'The board asks which projects create value: nobody can say, and someone has to judge every demand by hand.', b2: 'The board asks which projects create value: SPM shows it on one page, and unaligned demand stops before it takes budget.',
-        go: () => { count('dmd', 2); ents.push({ kind: 'dmd', good: false, x: W * .35, y: SPAWN_Y, vy: 25, hp: 1, max: 1 }, { kind: 'dmd', good: true, x: W * .65, y: SPAWN_Y, vy: 25, hp: 1, max: 1 }); } },
+      { at: 36, clk: '16:00', t: 'A NEW HIRE TOMORROW', w1: 'Laptop, accounts, access: chased by email, team by team.', w2: 'One catalog request: the workflow does the rest.',
+        b1: 'A new hire starts tomorrow: laptop, accounts and access are chased by email, team by team.', b2: 'A new hire starts tomorrow: one catalog request, and the workflow orders the laptop, creates the accounts and grants the access.',
+        sp: ['NEW HIRE TOMORROW', 'ONE CATALOG REQUEST', 'LAPTOP + ACCESS READY'], tg: () => ents.find(e => !e.dead && e.hire),
+        go: () => { for (let k = 0; k < 4; k++) { const e = spawnTicket(k % 2 ? 2 : 1, true); if (e) { e.typ = 'REQ'; e.pri = 4; e.hire = true; } } } },
     ];
-    let momI = 0, momCur = null;
+    let momI = 0, momCur = null, spot = null, tray = { n: 0, fx: 0 }, flyers = [], agSeen = {};
+    const AG_SP = { itsm: ['NEW TICKET', 'AI SETS PRIORITY + GROUP', 'ANALYST READS THE SUMMARY'], itom: ['ALERT', 'AI FINDS THE ROOT CAUSE', 'NO WAR ROOM'], dex: ['PC ISSUE', 'AI DIAGNOSES THE DEVICE', 'FIX STARTS WITH THE FACTS'] };
+    const agX = (id) => W * (id === 'itsm' ? .2 : id === 'itom' ? .5 : .8), agBY = () => PORTAL_Y + 16;
+    const agSpot = (a, t) => { if (mode !== 'monday' || monday !== 2 || agSeen[a.id] || spot) return; agSeen[a.id] = 1; spot = { m: { clk: '✦', t: a.n, sp: AG_SP[a.id] }, e: t, x: t.x, y: t.y, t: 0, dur: 3.4 }; };
     const momTick = () => {
       while (momI < MOM.length && MONDAY_T - mondayT >= MOM[momI].at) {
         const m = MOM[momI++]; momCur = m; if (m.go) m.go();
         const c = monday === 2 ? '#7dffb0' : '#ff9a7a'; banner(m.clk + ' · ' + m.t, c, 2.2); api.beep(monday === 2 ? 660 : 220, .12, 'triangle', .08);
+        if (monday === 2 && m.sp) { const e = m.tg && m.tg(); spot = { m, e, x: e ? e.x : W / 2, y: e ? e.y : H / 2, t: 0, dur: 3.4 }; }
         const txt = monday === 2 ? m.b2 : m.b1; if (txt && ebc) { beatQ.push({ txt, c, t: 0 }); beatLog.push({ txt, c, m: monday, t: time, clk: m.clk }); }
       }
     };
     const beat = (k, txt, c) => { if ((mode === 'monday' && !ebc) || beats[k]) return; beats[k] = 1; beatQ.push({ txt, c: c || '#9ff7e6', t: 0 }); beatLog.push({ txt, c: c || '#9ff7e6', m: monday, t: time }); };
 
     const artUp = (x, cat, lbl, c, dy) => arts.push({ x, y: AG_Y - 14 + (dy || 0), cat, c: c || '#7dffb0', lbl: lbl || 'AI KB ARTICLE', t: 0 });
-    const ghost = (b, e, lbl) => { ghosts.push({ x: e.x, y: b.y, c: b.c, ic: e.typ === 'REQ' ? 'REQ' : e.ch0 === 'phone' ? '☎' : e.ch0 === 'mail' ? '✉' : e.ch0 === 'walk' ? '⚑' : 'INC', lbl, t: 0 }); b.pop = .6; };
+    const fly = (e, lbl) => { if (mode !== 'monday' || monday !== 2) return; flyers.push({ x: e.x, y: e.y, lbl, t: 0 }); };
+    const ghost = (b, e, lbl) => { fly(e, lbl); if (mode === 'monday' && monday === 2) { b.pop = .6; return; } ghosts.push({ x: e.x, y: b.y, c: b.c, ic: e.typ === 'REQ' ? 'REQ' : e.ch0 === 'phone' ? '☎' : e.ch0 === 'mail' ? '✉' : e.ch0 === 'walk' ? '⚑' : 'INC', lbl, t: 0 }); b.pop = .6; };
 
     const mailCut = (b) => b.id === 'cat' ? (!F.portal ? 0 : mode === 'monday' ? (monday === 2 ? .9 : 0) : Math.min(.9, .35 + (wave - UNLOCK.portal) * .15 + up.ew * .05))
       : b.id === 'ot' ? (F.ai ? Math.min(.95, .5 + aiOpt() * .15) : 0) : 0;
@@ -292,7 +301,7 @@ registerGame({
       monday = n; if (n === 1) mondaySeed = 99 + Math.floor(Math.random() * 1e6);
       sRnd = mkRng(mondaySeed); lRnd = mkRng(mondaySeed + 17);
       wave = 4; applyKit(n === 1 ? 'none' : 'monday'); slaMax = 99; sla = 99; agent.x = W / 2; combo = 0; arcSeen = true;
-      tot = blank(); mondayT = MONDAY_T; momI = 0; momCur = null;
+      tot = blank(); mondayT = MONDAY_T; momI = 0; momCur = null; spot = null; tray = { n: 0, fx: 0 }; flyers = []; agSeen = {};
       if (ebc && n === 2) { const a = mondays[0] || blank(); showCard({ kicker: 'WHAT YOU JUST LIVED', title: 'THIS IS TODAY', c: '#ff9a7a', line: (a.sp - a.def) + ' tickets landed on your people, ' + a.breach + ' SLA missed, ' + a.ph + ' phone calls. Same Monday, same arrivals, same team: now watch what changes.' }, () => { F = featsAt(99); state = 'switch'; cardT = 0; swNext = startWave; swFx = {}; }); return; }
       showCard(n === 1 ? (ebc ? CARD.e1 : CARD.m1) : CARD.m2, startWave);
     };
@@ -341,9 +350,9 @@ registerGame({
     const pickCat = () => { const w = CATS.map((_, c) => (c === hot ? 3 : 1)); let r = sRnd() * w.reduce((a, b) => a + b, 0); for (let c = 0; c < w.length; c++) { r -= w[c]; if (r <= 0) return c; } return 0; };
 
     const capLab = (w) => (w.sh.indexOf(w.ic + ' ') === 0 ? w.sh : w.ic + ' ' + w.sh);
-    const arsenal = () => WPN.filter(w => w.id !== 'war' && (mode === 'monday' ? (monday === 2 ? 99 : 1) : isBoss() ? 99 : wave) >= w.at && (w.id !== 'spec' || spec));
+    const arsenal = () => WPN.filter(w => w.id !== 'war' && w.id !== 'spm' && (mode === 'monday' ? (monday === 2 ? 99 : 1) : isBoss() ? 99 : wave) >= w.at && (w.id !== 'spec' || spec));
 
-    const agHit = (a, t) => { capN['ag_' + a.id] = (capN['ag_' + a.id] || 0) + 1; capFx['ag_' + a.id] = 1.2; beams.push({ x: t.x, y: t.y, t: 0, c: a.c, ax: t.x, ay: PORTAL_Y + 10 }); };
+    const agHit = (a, t) => { capN['ag_' + a.id] = (capN['ag_' + a.id] || 0) + 1; capFx['ag_' + a.id] = 1.2; beams.push({ x: t.x, y: t.y, t: 0, c: a.c, ax: mode === 'monday' ? agX(a.id) : t.x, ay: mode === 'monday' ? agBY() + 9 : PORTAL_Y + 10 }); agSpot(a, t); };
     const zap = (e, w) => { beams.push({ x: e.x, y: e.y, t: 0, c: w.c, ax: e.x, ay: PORTAL_Y + 10 }); say(e.x, e.y - 18, capLab(w), w.c, 9); };
     const useful = (id) => {
       const live = (k) => ents.filter(e => !e.dead && e.kind === k), inc = live('inc');
@@ -406,6 +415,7 @@ registerGame({
     };
     const kill = (e, src) => {
       if (e.dead) return; e.dead = true;
+      if (src !== 'me') fly(e, e.kind === 'alert' ? 'ALERT AUTO-FIXED' : e.kind === 'sig' ? 'FLAGGED EARLY' : e.kind === 'chg' ? (e.risky ? 'CHANGE STOPPED' : 'CHANGE CHECKED') : e.kind === 'dmd' ? 'DEMAND STOPPED' : e.kind === 'aud' ? 'AUDIT CLOSED' : e.kind === 'hw' ? 'ASSET TRACKED' : e.kind === 'cert' ? 'CERT RENEWED' : e.kind === 'fu' ? 'STATUS SHOWN' : e.kind === 'inc' ? (e.root ? 'ROOT CAUSE FIXED' : src === 'ai' ? 'AI TEAMMATE FIXED' : 'RESOLVED BY AI') : 'DONE');
       if (e.kind === 'alert') {
         count('prev'); addPts(120, e.x, e.y - 10); say(e.x, e.y + 14, 'ALERT FIXED', '#ff9a8a');
         FX.burst(e.x, e.y, { n: 12, color: '#ff6a5a', speed: 150, life: .4, size: 2.5, glow: true }); api.beep(500, .07, 'square', .08); return;
@@ -583,6 +593,8 @@ registerGame({
     };
 
     const update = (dt) => {
+      if (spot) { spot.t += dt; if (spot.e && !spot.e.dead) { spot.x = spot.e.x; spot.y = spot.e.y; } if (spot.t >= spot.dur) spot = null; else dt *= .06; }
+      flyers.forEach(q => { q.t += dt / (spot ? .06 : 1); if (!q.done && q.t >= 1.05) { q.done = true; tray.n++; tray.fx = .45; } }); flyers = flyers.filter(q => q.t < 1.1); tray.fx = Math.max(0, tray.fx - dt / (spot ? .06 : 1));
       time += dt;
 
       if (state !== 'play') idleT += dt;
@@ -671,7 +683,7 @@ registerGame({
           AGENTS.forEach(a => {
             if (!a.on()) return;
             if (a.id === 'itsm') { const t = live.find(o => o.kind === 'inc' && !o.triaged); if (t) { t.triaged = true; count('agI'); agHit(a, t); beat('agI', 'The ITSM AI agent triages and routes the ticket, AI Assist summarises it: the analyst starts from the summary, not from the raw ticket.', a.c); if (t.hp > 1) { t.hp--; say(t.x, t.y - 22, 'ITSM AI AGENT: TRIAGED · ROUTED · SUMMARY READY', a.c, 9); } else { say(t.x, t.y - 22, 'ITSM AI AGENT: RESOLVED END TO END', a.c, 9); kill(t, 'cap'); } ring(t.x, t.y, a.c, 26, .35, 2); } }
-            if (a.id === 'itom') { const t = live.find(o => o.kind === 'alert'); if (t) { t.dead = true; count('agO'); count('prev'); agHit(a, t); beat('agO', 'The ITOM AI agent investigates the alert and attaches the root cause: no war room needed.', a.c); say(t.x, t.y - 16, 'ITOM AI AGENT: ALERT INVESTIGATED · ROOT CAUSE ATTACHED', a.c, 9); ring(t.x, t.y, a.c, 30, .4, 2); } }
+            if (a.id === 'itom') { const t = live.find(o => o.kind === 'alert'); if (t) { t.dead = true; fly(t, 'ROOT CAUSE FOUND'); count('agO'); count('prev'); agHit(a, t); beat('agO', 'The ITOM AI agent investigates the alert and attaches the root cause: no war room needed.', a.c); say(t.x, t.y - 16, 'ITOM AI AGENT: ALERT INVESTIGATED · ROOT CAUSE ATTACHED', a.c, 9); ring(t.x, t.y, a.c, 30, .4, 2); } }
             if (a.id === 'dex') { const t = live.find(o => o.kind === 'inc' && !o.dexA && (o.cat === 0 || o.cat === 3 || o.cat === 4)); if (t) { t.dexA = true; t.dex = true; t.hp = Math.max(1, t.hp - 1); count('agD'); agHit(a, t); beat('agD', 'DEX flags the PC issue early and adds device context to the incident: troubleshooting starts with the facts.', a.c); say(t.x, t.y - 22, 'DEX AI AGENT: DEVICE DIAGNOSIS ADDED', a.c, 9); } }
           });
         }
@@ -1120,7 +1132,7 @@ registerGame({
     const footnote = (y) => { g.textAlign = 'center'; g.fillStyle = '#5f7f79'; g.font = '9px' + MONO; g.fillText('Game results are illustrative: they count only what happened in this game.', W / 2, y); g.fillText('Zeros are aspirational guides, not guarantees.', W / 2, y + 11); };
 
     const SIX = (T, all) => [
-      ['PLAN', 'MISALIGNED INVESTMENTS', T.mis, all || dmdOn()], ['CONTROL', 'ASSET ISSUES', T.lost + T.waste, all || asOn()],
+      ['CONTROL', 'ASSET ISSUES', T.lost + T.waste, all || asOn()],
       ['DEPLOY', 'FRICTION CHANGE', T.chgFail + T.fric, all || chgOn()], ['RUN', 'SERVICE OUTAGES', T.out, all || chgOn()],
       ['SUPPORT', 'TOUCH SUPPORT', T.man, true], ['GOVERN', 'COMPLIANCE GAPS', T.gap, all || certOn()],
     ];
@@ -1148,7 +1160,7 @@ registerGame({
       footnote(H - 50); prompt(foot, H - 16);
     };
 
-    const SW = [['▣', 'PORTAL', '#7ad8ff', 'self-service + catalog'], ['▤', 'KNOWLEDGE', '#7dffb0', '+ AI Search'], ['❝', 'AVA', '#9ff7e6', 'answers and acts'], ['✦', 'AI AGENTS', '#4fe0c4', 'triage + AI Assist'], ['⟳', 'WORKFLOWS', '#ffd27a', '+ AIOps'], ['◉', 'CMDB', '#ffb02e', 'shared service data'], ['◈', 'AI TEAMMATE', '#c69bff', 'L1, learns every fix'], ['◎', 'DEX', '#cfe8ff', 'early device signals'], ['◇', 'SPM', '#e8c27a', 'fund what fits strategy']];
+    const SW = [['▣', 'PORTAL', '#7ad8ff', 'self-service + catalog'], ['▤', 'KNOWLEDGE', '#7dffb0', '+ AI Search'], ['❝', 'AVA', '#9ff7e6', 'answers and acts'], ['✦', 'AI AGENTS', '#4fe0c4', 'triage + AI Assist'], ['⟳', 'WORKFLOWS', '#ffd27a', '+ AIOps'], ['◉', 'CMDB', '#ffb02e', 'shared service data'], ['◈', 'AI TEAMMATE', '#c69bff', 'L1, learns every fix'], ['◎', 'DEX', '#cfe8ff', 'early device signals']];
     const SW_T = () => .9 + SW.length * .45 + 2.6;
     let swFx = {};
     const drawSwitch = () => {
@@ -1167,7 +1179,7 @@ registerGame({
       if (t > .9 + SW.length * .45) {
         if (!swFx.end) { swFx.end = 1; FX.flash('#ffffff', .25, .5); FX.shake(5, .3); chime(); }
         const a = Math.min(1, (t - .9 - SW.length * .45) * 2); g.globalAlpha = a; g.fillStyle = '#ffffff'; g.shadowColor = '#7dffb0'; g.shadowBlur = (24) * GLOW; g.font = 'bold ' + (W >= 640 ? 21 : WIDE ? 15 : 12) + 'px' + MONO;
-        g.fillText(fitS('LESS TOIL · FEWER OUTAGES · AI AT WORK', W - 30), W / 2, by + 56); g.shadowBlur = 0; g.fillStyle = '#ffe27a'; g.font = 'bold ' + (W >= 640 ? 13 : 11) + 'px' + MONO; g.fillText(fitS('Not nine tools. One platform that works for your people.', W - 20), W / 2, by + 84); g.globalAlpha = 1;
+        g.fillText(fitS('LESS TOIL · FEWER OUTAGES · AI AT WORK', W - 30), W / 2, by + 56); g.shadowBlur = 0; g.fillStyle = '#ffe27a'; g.font = 'bold ' + (W >= 640 ? 13 : 11) + 'px' + MONO; g.fillText(fitS('Not eight tools. One platform that works for your people.', W - 20), W / 2, by + 84); g.globalAlpha = 1;
       }
     };
 
@@ -1231,7 +1243,7 @@ registerGame({
       if (state === 'play' || state === 'summary') {
         const a = mondays[0] || blank(), onPeople = Math.max(0, st.sp - st.def), kept = st.def + st.prev, good = inMon ? m2 : F.portal;
         g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(pad, H - 62, tw, 1);
-        g.fillStyle = good ? '#7dffb0' : '#ffb59a'; g.font = 'bold 9px' + MONO; g.fillText(good ? 'KEPT OFF THE DESK' : 'ON YOUR PEOPLE', pad, H - 46); g.font = 'bold 22px' + MONO; g.fillText(String(good ? kept : onPeople), pad, H - 24);
+        g.fillStyle = good ? '#7dffb0' : '#ffb59a'; g.font = 'bold 9px' + MONO; g.fillText(m2 ? '✓ DONE BY THE PLATFORM' : good ? 'KEPT OFF THE DESK' : 'ON YOUR PEOPLE', pad, H - 46); g.font = 'bold ' + Math.round(22 + tray.fx * 14) + 'px' + MONO; g.fillText(String(m2 ? tray.n : good ? kept : onPeople), pad, H - 24);
         g.fillStyle = good ? '#cfeee8' : '#ffd0c0'; g.font = '10px' + MONO;
         g.fillText(fitS(good ? 'on your people ' + onPeople + (m2 && a.sp ? ' · today ' + Math.max(0, a.sp - a.def) : '') : 'SLA missed ' + st.breach + ' · calls ' + st.ph, tw), pad, H - 9);
       }
@@ -1270,7 +1282,7 @@ registerGame({
         ['Tickets that reached the desk', a.sp - a.def, b.sp - b.def, -1], ['Avoided before a ticket', a.def + a.prev, b.def + b.prev, 1],
         ['Phone calls to the desk', a.ph, b.ph, -1], ['Follow-up emails on open tickets', a.fu, b.fu, -1],
         ['Resolved by AI and automation', a.bot, b.bot, 1], ['Resolved by hand', a.man, b.man, -1], ['SLA misses', a.breach, b.breach, -1], ['Outages', a.out, b.out, -1], ['Service downtime (s)', Math.round(a.dn), Math.round(b.dn), -1],
-        ['Laptops lost + licences wasted', a.lost + a.waste, b.lost + b.waste, -1], ['Demands approved that did not fit', a.mis, b.mis, -1],
+        ['Laptops lost + licences wasted', a.lost + a.waste, b.lost + b.waste, -1],
       ];
       rows.forEach(([n, va, vb, good]) => {
         g.textAlign = 'left'; g.fillStyle = '#cfeee8'; g.font = '11px' + MONO; g.fillText(n, PX + 4, y);
@@ -1335,7 +1347,6 @@ registerGame({
           { z: 'RUN', n: 'Outages', v: h => h.out, ex: h => h.chg + h.out },
           { z: 'DEPLOY', n: 'Changes that failed', v: h => h.chgFail, ex: h => h.chg },
           { z: 'CONTROL', n: 'Assets lost or wasted', v: h => h.lost + h.waste, ex: h => h.hwOk + h.lost + h.licOk + h.waste },
-          { z: 'PLAN', n: 'Unaligned projects approved', v: h => h.mis, ex: h => h.dmd },
           { z: 'GOVERN', n: 'Compliance gaps', v: h => h.gap, ex: h => h.cert }];
         const ZC = { PLAN: '#b8a0ff', CONTROL: '#7ad0ff', DEPLOY: '#ffb86b', RUN: '#ff8a8a', SUPPORT: '#7dffb0', GOVERN: '#e0d27a' };
         const fitT = (t, mw) => { if (g.measureText(t).width <= mw) return t; while (t.length > 3 && g.measureText(t + '…').width > mw) t = t.slice(0, -1); return t + '…'; };
@@ -1659,7 +1670,33 @@ if (state === 'summary' && hist.length && mode !== 'monday' && (okrSide() || okr
       if (state === 'close') drawClose();
     };
 
-    const render = () => { g.save(); g.translate(LW, 0); renderField(); g.restore(); if (LW) drawLeft(); };
+    const trayXY = () => LW ? { x: -LW + 50, y: H - 30 } : { x: W - 64, y: SLA_Y - 18 };
+    const drawFly = () => {
+      if (mode !== 'monday' || monday !== 2 || (state !== 'play' && state !== 'summary')) return;
+      const T = trayXY();
+      ents.forEach(e => { if (e.dead || e.kind !== 'inc' || !(e.triaged || e.dexA)) return; const lb = e.triaged ? 'AI ✓ TRIAGED · SUMMARY' : 'AI ✓ DEVICE DIAGNOSIS', w = lb.length * 5.2 + 12; g.fillStyle = 'rgba(13,58,46,.95)'; g.strokeStyle = '#9ff7e6'; g.lineWidth = 1; rr(e.x - w / 2, e.y + 17, w, 13, 6.5); g.fill(); g.stroke(); g.fillStyle = '#dffff6'; g.textAlign = 'center'; g.font = 'bold 7.5px' + MONO; g.fillText(lb, e.x, e.y + 26.5); });
+      AGENTS.forEach(a => { if (!a.on()) return; const x = agX(a.id), y = agBY(), fx = capFx['ag_' + a.id] || 0, nm = W < 560 ? a.n.replace(' AI AGENT', ' AGENT') : a.n, w = nm.length * 6.4 + 30;
+        g.save(); g.fillStyle = 'rgba(10,30,34,.95)'; g.strokeStyle = a.c; g.lineWidth = 1.5 + fx * 1.5; g.shadowColor = a.c; g.shadowBlur = fx * 14; rr(x - w / 2, y, w, 18, 9); g.fill(); g.stroke(); g.shadowBlur = 0;
+        g.fillStyle = a.c; g.textAlign = 'center'; g.font = 'bold 9px' + MONO; g.fillText('✦ ' + nm + (capN['ag_' + a.id] ? ' · ' + capN['ag_' + a.id] : ''), x, y + 12.5); g.restore(); });
+      if (!LW) { g.save(); g.globalAlpha = .95; g.fillStyle = '#0d2a22'; g.strokeStyle = '#7dffb0'; g.lineWidth = 1.5 + tray.fx * 3; rr(T.x - 58, T.y - 13, 116, 26, 13); g.fill(); g.stroke(); g.fillStyle = '#7dffb0'; g.textAlign = 'center'; g.font = 'bold 9px' + MONO; g.fillText('✓ DONE BY PLATFORM ' + tray.n, T.x, T.y + 3); g.restore(); }
+      flyers.forEach(q => { const hold = .35, k = q.t < hold ? 0 : Math.min(1, (q.t - hold) / (1.05 - hold)), e2 = k * k * (3 - 2 * k), x = q.x + (T.x - q.x) * e2, y = q.y + (T.y - q.y) * e2 - Math.sin(e2 * Math.PI) * 40, sc = 1 - e2 * .55, w = Math.max(64, q.lbl.length * 6.2 + 22);
+        g.save(); g.translate(x, y); g.scale(sc, sc); g.globalAlpha = q.t < .12 ? q.t / .12 : 1; g.fillStyle = '#0f3a2c'; g.strokeStyle = '#7dffb0'; g.lineWidth = 2; g.shadowColor = 'rgba(125,255,176,.55)'; g.shadowBlur = 10; rr(-w / 2, -11, w, 22, 6); g.fill(); g.stroke(); g.shadowBlur = 0;
+        g.fillStyle = '#eafff3'; g.textAlign = 'center'; g.font = 'bold 9.5px' + MONO; g.fillText('✓ ' + q.lbl, 0, 3.5); g.restore(); });
+    };
+    const drawSpot = () => {
+      if (!spot || state !== 'play') return; const m = spot.m, t = spot.t, a = Math.min(1, t / .25, (spot.dur - t) / .3);
+      g.save(); g.globalAlpha = a * .72; g.fillStyle = '#03080d'; g.beginPath(); g.rect(0, 0, W, H); g.arc(spot.x, spot.y, 58, 0, Math.PI * 2, true); g.fill('evenodd'); g.globalAlpha = a;
+      g.strokeStyle = '#7dffb0'; g.lineWidth = 2.5; g.setLineDash([6, 5]); g.beginPath(); g.arc(spot.x, spot.y, 58 + Math.sin(t * 6) * 3, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+      const n = Math.min(3, Math.floor(t / .7) + 1), V = W < 560;
+      const cw = V ? W - 60 : Math.min(190, (W - 60) / 3 - 14), sh = V ? 28 : 36, bw = V ? cw : 3 * cw + 2 * 28, bh = V ? 3 * sh + 2 * 14 : sh, bx = W / 2 - bw / 2, by = spot.y > H * .5 ? 96 : SLA_Y - 40 - bh;
+      g.fillStyle = 'rgba(8,20,24,.96)'; g.strokeStyle = 'rgba(125,255,176,.6)'; g.lineWidth = 1.5; rr(bx - 14, by - 26, bw + 28, bh + 42, 12); g.fill(); g.stroke();
+      g.fillStyle = '#7dffb0'; g.textAlign = 'center'; g.font = 'bold ' + (V ? 9 : 10) + 'px' + MONO; g.fillText(fitS(m.clk === '✦' ? '✦ ' + m.t + ' · WHAT IT DOES FOR YOUR PEOPLE' : m.clk + ' · ' + m.t + ' · WHAT THE PLATFORM DOES', bw + 20), W / 2, by - 9);
+      m.sp.slice(0, n).forEach((s2, k) => { const x = V ? bx : bx + k * (cw + 28), y = V ? by + 2 + k * (sh + 14) : by + 2, last = k === 2; g.fillStyle = last ? '#7dffb0' : k === 0 ? '#3a1d22' : '#14323a'; g.strokeStyle = k === 0 ? '#ff8a7a' : '#7dffb0'; g.lineWidth = 1.5; rr(x, y, cw, sh, 8); g.fill(); g.stroke();
+        g.fillStyle = last ? '#06221a' : '#ffffff'; g.font = 'bold ' + (cw < 150 ? 8.5 : 10) + 'px' + MONO; g.fillText(fitS(s2, cw - 10), x + cw / 2, y + sh / 2 + 3.5);
+        if (k < 2 && n > k + 1) { g.fillStyle = '#7dffb0'; g.font = 'bold ' + (V ? 12 : 16) + 'px' + MONO; if (V) g.fillText('↓', W / 2, y + sh + 11); else g.fillText('→', x + cw + 14, y + 24); } });
+      g.restore(); g.textAlign = 'left';
+    };
+    const render = () => { g.save(); g.translate(LW, 0); renderField(); drawSpot(); drawFly(); g.restore(); if (LW) { drawLeft(); g.save(); g.translate(LW, 0); g.beginPath(); g.rect(-LW, 0, LW, H); g.clip(); drawFly(); g.restore(); } };
     const pick = (k) => { const u = choices[k]; if (!u) return; up[u.id]++; if (u.id === 'ws') { slaMax++; sla = Math.min(slaMax, sla + 1); } if (u.id === 'spec' && !spec) spec = { x: W / 2, cd: 1, xp: 0, boost: 0 }; chime(); wave++; enterWave(); };
     const advance = () => {
       if (state === 'card' && cardT > .6) { const n = card.next; card = null; n(); return true; }
@@ -1672,7 +1709,7 @@ if (state === 'summary' && hist.length && mode !== 'monday' && (okrSide() || okr
 
     return {
       update, render,
-      get debug() { return { ebc, beatLog: beatLog.map(b => b.m + ':' + b.txt.slice(0, 30)), tell, teach: teach ? teach.id + ':' + teach.ph : '', beat: beatCur ? beatCur.txt : '', beatsSeen: Object.keys(beats), nEnts: ents ? ents.length : 0, entsY: ents ? ents.map(e => e.kind + ':' + Math.round(e.y) + (e.dead ? 'd' : '') + (e.ready ? 'r' : '')) : [], deskY: deskY(), rushT, state, mode, wave, monday, mondayT, score, up: { ...up }, tot: { ...tot }, st: { ...st }, mondays: mondays.slice(), W, H, begin, auto, catalog: catalog.slice(), kb: kb ? kb.slice() : [], F: { ...F }, onCall: !!(ents && onCall()), built, buildTok: buildTok ? { x: buildTok.x, y: buildTok.y } : null, arcUsed, arcTok: arcTok ? { x: arcTok.x, y: arcTok.y } : null, ax: agent ? agent.x : 0, arcPick }; },
+      get debug() { return { ebc, beatLog: beatLog.map(b => b.m + ':' + b.txt.slice(0, 30)), tell, teach: teach ? teach.id + ':' + teach.ph : '', beat: beatCur ? beatCur.txt : '', beatsSeen: Object.keys(beats), nEnts: ents ? ents.length : 0, entsY: ents ? ents.map(e => e.kind + ':' + Math.round(e.y) + (e.dead ? 'd' : '') + (e.ready ? 'r' : '')) : [], deskY: deskY(), rushT, state, mode, wave, monday, mondayT, score, up: { ...up }, tot: { ...tot }, st: { ...st }, mondays: mondays.slice(), W, H, begin, auto, catalog: catalog.slice(), kb: kb ? kb.slice() : [], F: { ...F }, onCall: !!(ents && onCall()), built, buildTok: buildTok ? { x: buildTok.x, y: buildTok.y } : null, arcUsed, arcTok: arcTok ? { x: arcTok.x, y: arcTok.y } : null, ax: agent ? agent.x : 0, arcPick, tray: tray.n, spot: spot ? spot.m.clk : "" }; },
       onPress(k) {
         idleT = 0;
         if (state === 'summary') {
