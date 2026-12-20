@@ -603,7 +603,7 @@
     audioGeneration++; audio.stop();
     if (inst && inst.destroy) inst.destroy();
     inst = null; cur = null; mode = 'menu';
-    document.body.classList.remove('playing','padless','pad-peek','landscape-ok','large-pad','fill-height'); orientGame();
+    document.body.classList.remove('playing','padless','pad-peek','landscape-ok','large-pad','fill-height','slim-pad'); orientGame();
     if (FX) FX.api.clear();
     cv.style.transform = ''; shook = false;
     letSleep();
@@ -627,6 +627,7 @@
       document.body.classList.toggle('padless', TOUCH_ONLY.has(def.id));
       document.body.classList.toggle('landscape-ok', WIDE_GAMES.has(def.id));
       document.body.classList.toggle('large-pad', !!def.largePad);
+      document.body.classList.toggle('slim-pad', !!def.slimPad);
       document.body.classList.toggle('fill-height', !!def.fillHeight);
       document.body.classList.remove('pad-peek'); setPadLabel();
       let [cw, ch] = gameSize(def);

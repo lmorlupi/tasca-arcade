@@ -12,6 +12,7 @@ registerGame({
   size: [360, 640],
   bg: '#0a1a1c',
   flexH: true,
+  slimPad: true,
   flexMin: 1.15,
   create(api) {
     const { cv, g, held } = api;

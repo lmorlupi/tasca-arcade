@@ -358,3 +358,11 @@ ol.help b { color: #ffe27a; }
 @media (orientation: landscape) {
   .ios-home body .gbc { padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 16px)); }
 }
+
+/* Incident Rush: tasti piccoli in basso e Menu/Select/Start/Tasti nello spazio tra croce e A/B, per lasciare al campo quasi tutta l'altezza. */
+.playing.slim-pad .pad { height: calc(var(--e) * 8.4); margin-top: 2px; padding: 0 calc(var(--e) * 1) 0 calc(var(--e) * .6); }
+.playing.slim-pad .dpad { transform: scale(.5); transform-origin: left center; }
+.playing.slim-pad .ab { transform: rotate(-12deg) scale(.52); transform-origin: right center; }
+.playing.slim-pad .meta { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); top: auto; bottom: calc(max(2px, env(safe-area-inset-bottom)) + 14px); height: auto; margin: 0; display: grid; grid-template-columns: auto auto; gap: 3px 4px; }
+.playing.slim-pad .meta button { min-height: 26px; font-size: 10px; line-height: 14px; padding: 1px; }
+.playing.slim-pad .meta span { padding: 2px 8px; }
