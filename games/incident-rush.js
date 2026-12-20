@@ -356,7 +356,7 @@ registerGame({
       if (id === 'itam') { live('hw').forEach(e => { zap(e, w); kill(e, 'cap'); }); live('lic').forEach(e => { e.dead = true; count('licOk'); zap(e, w); }); }
       if (id === 'spec' && spec) { spec.xp += 3; spec.boost = 6; ring(spec.x, SPEC_Y, '#c69bff', 80, .6, 4); say(spec.x, SPEC_Y - 26, 'AI TEAMMATE · OVERDRIVE', '#e0ccff', 11); }
       if (id === 'dex') { up.dex = Math.max(1, up.dex); live('sig').forEach(e => { zap(e, w); kill(e, 'cap'); }); live('inc').forEach(e => { e.dex = true; e.hp = Math.max(1, e.hp - 1); }); }
-      if (id === 'spm') live('dmd').filter(e => !e.good).forEach(e => { zap(e, w); kill(e, 'cap'); });
+      if (id === 'spm') { if (live('dmd').some(e => !e.good)) beat('spm', 'SPM scores every demand against the strategy: the unaligned project stops before it takes budget and people.', '#e8c27a'); live('dmd').filter(e => !e.good).forEach(e => { zap(e, w); kill(e, 'cap'); }); }
       setTimeout(() => { const done = Math.max(0, before - ents.filter(e => !e.dead).length); if (id !== 'portal' && id !== 'flow' && id !== 'spec') capN[id] = (capN[id] || 0) + done;
         if (teach && teach.id === id && teach.ph === 'wait') { teach.ph = 'done'; teach.t = 3; teach.n = id === 'portal' ? 6 : id === 'flow' ? 5 : id === 'spec' ? 6 : done; } }, 60);
     };
@@ -401,7 +401,7 @@ registerGame({
       if (e.kind === 'xls') { count('xlsH'); addPts(40, e.x, e.y - 10); say(e.x, e.y + 16, 'UPDATED BY HAND · ' + XLS[e.xi].n, '#9fe8a8', 9); api.beep(640, .05, 'triangle', .06); return; }
       if (e.kind === 'hw') { count('hwOk'); addPts(80, e.x, e.y - 10); say(e.x, e.y + 16, 'LOGGED · IN STOCK', '#cfd8e8', 9); api.beep(700, .05, 'triangle', .07); return; }
       if (e.kind === 'dmd') {
-        if (!e.good) { count('rej'); addPts(120, e.x, e.y - 10); say(e.x, e.y + 16, 'REJECTED · BUDGET KEPT', '#7dffb0', 10); }
+        if (!e.good) { count('rej'); if (F.spm) beat('spm', 'SPM scores every demand against the strategy: the unaligned project stops before it takes budget and people.', '#e8c27a'); addPts(120, e.x, e.y - 10); say(e.x, e.y + 16, 'REJECTED · BUDGET KEPT', '#7dffb0', 10); }
         else { say(e.x, e.y + 16, F.spm ? 'REJECTED AN ALIGNED IDEA' : 'REJECTED', '#ffd27a', 9); }
         api.beep(600, .05, 'triangle', .07); return;
       }
@@ -816,7 +816,7 @@ registerGame({
           if (e.y > SLA_Y) {
             e.dead = true;
             if (e.good) { addPts(120); say(e.x, SLA_Y - 14, 'APPROVED · ON STRATEGY', '#7dffb0', 10); }
-            else { count('mis'); count('delay', 3); say(e.x, SLA_Y - 14, 'NOT ALIGNED: PROJECT +3 DAYS, BUDGET SPENT', '#ffb07a', 10); api.beep(130, .2, 'sawtooth', .1); }
+            else { count('mis'); count('delay', 3); if (!F.spm) beat('t_mis', 'A new project approved with no value case: budget and people go to work outside the strategy.', '#e8c27a'); say(e.x, SLA_Y - 14, 'NOT ALIGNED: PROJECT +3 DAYS, BUDGET SPENT', '#ffb07a', 10); api.beep(130, .2, 'sawtooth', .1); }
           }
         }
         else if (e.kind === 'chg') {
@@ -1124,7 +1124,7 @@ registerGame({
       footnote(H - 50); prompt(foot, H - 16);
     };
 
-    const SW = [['▣', 'PORTAL', '#7ad8ff', 'self-service + catalog'], ['▤', 'KNOWLEDGE', '#7dffb0', '+ AI Search'], ['❝', 'AVA', '#9ff7e6', 'answers and acts'], ['✦', 'AI AGENTS', '#4fe0c4', 'triage + AI Assist'], ['⟳', 'WORKFLOWS', '#ffd27a', '+ AIOps'], ['◉', 'CMDB', '#ffb02e', 'shared service data'], ['◈', 'AI TEAMMATE', '#c69bff', 'L1, learns every fix'], ['◎', 'DEX', '#cfe8ff', 'early device signals']];
+    const SW = [['▣', 'PORTAL', '#7ad8ff', 'self-service + catalog'], ['▤', 'KNOWLEDGE', '#7dffb0', '+ AI Search'], ['❝', 'AVA', '#9ff7e6', 'answers and acts'], ['✦', 'AI AGENTS', '#4fe0c4', 'triage + AI Assist'], ['⟳', 'WORKFLOWS', '#ffd27a', '+ AIOps'], ['◉', 'CMDB', '#ffb02e', 'shared service data'], ['◈', 'AI TEAMMATE', '#c69bff', 'L1, learns every fix'], ['◎', 'DEX', '#cfe8ff', 'early device signals'], ['◇', 'SPM', '#e8c27a', 'fund what fits strategy']];
     const SW_T = () => .9 + SW.length * .45 + 2.6;
     let swFx = {};
     const drawSwitch = () => {
@@ -1132,7 +1132,7 @@ registerGame({
       const t = cardT, n = Math.min(SW.length, Math.max(0, Math.floor((t - .9) / .45) + 1));
       g.fillStyle = '#7dffb0'; g.shadowColor = '#7dffb0'; g.shadowBlur = (20) * GLOW; g.font = 'bold ' + (WIDE ? 30 : 20) + 'px' + MONO; g.fillText('NOW · WITH THE PLATFORM', W / 2, H * .17); g.shadowBlur = 0;
       g.fillStyle = '#cfeee8'; g.font = '13px' + MONO; g.fillText('Same Monday. Same arrivals. Same team.', W / 2, H * .17 + 26);
-      const cols = W >= 900 ? 4 : 2, cw = Math.min(250, (W - 60) / cols - 10), ch = 46, gx = W / 2 - (cols * cw + (cols - 1) * 10) / 2, gy = H * .3;
+      const cols = W >= 560 ? 3 : 2, cw = Math.min(250, (W - 60) / cols - 10), ch = (Math.ceil(SW.length / cols) > 4 && H < 600) ? 38 : 46, gx = W / 2 - (cols * cw + (cols - 1) * 10) / 2, gy = H * .3;
       SW.slice(0, n).forEach(([ic, nm, c, sub], k) => { if (!swFx[k]) { swFx[k] = 1; FX.flash(c, .12, .25); api.beep(440 + k * 70, .09, 'triangle', .07); } const x = gx + (k % cols) * (cw + 10), y = gy + Math.floor(k / cols) * (ch + 10), a = Math.min(1, (t - .9 - k * .45) * 4);
         g.globalAlpha = a; g.fillStyle = 'rgba(8,22,26,.95)'; g.strokeStyle = c; g.lineWidth = 2; g.shadowColor = c; g.shadowBlur = (14) * GLOW; rr(x, y, cw, ch, 12); g.fill(); g.stroke(); g.shadowBlur = 0;
         g.fillStyle = c; g.font = 'bold 18px' + MONO; g.textAlign = 'left'; g.fillText(ic, x + 12, y + 30); g.font = 'bold ' + (WIDE ? 13 : 11) + 'px' + MONO; g.fillText(fitS(nm, cw - 46), x + 38, y + 21); g.fillStyle = '#cfe0dc'; g.font = '10px' + MONO; g.fillText(fitS(sub, cw - 46), x + 38, y + 36); g.globalAlpha = 1; g.textAlign = 'center'; });
@@ -1143,7 +1143,7 @@ registerGame({
       if (t > .9 + SW.length * .45) {
         if (!swFx.end) { swFx.end = 1; FX.flash('#ffffff', .25, .5); FX.shake(5, .3); chime(); }
         const a = Math.min(1, (t - .9 - SW.length * .45) * 2); g.globalAlpha = a; g.fillStyle = '#ffffff'; g.shadowColor = '#7dffb0'; g.shadowBlur = (24) * GLOW; g.font = 'bold ' + (W >= 640 ? 21 : WIDE ? 15 : 12) + 'px' + MONO;
-        g.fillText(fitS('LESS TOIL · FEWER OUTAGES · AI AT WORK', W - 30), W / 2, by + 56); g.shadowBlur = 0; g.fillStyle = '#ffe27a'; g.font = 'bold ' + (W >= 640 ? 13 : 11) + 'px' + MONO; g.fillText(fitS('Not eight tools. One platform that works for your people.', W - 20), W / 2, by + 84); g.globalAlpha = 1;
+        g.fillText(fitS('LESS TOIL · FEWER OUTAGES · AI AT WORK', W - 30), W / 2, by + 56); g.shadowBlur = 0; g.fillStyle = '#ffe27a'; g.font = 'bold ' + (W >= 640 ? 13 : 11) + 'px' + MONO; g.fillText(fitS('Not nine tools. One platform that works for your people.', W - 20), W / 2, by + 84); g.globalAlpha = 1;
       }
     };
 
