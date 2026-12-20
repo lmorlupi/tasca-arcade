@@ -26,7 +26,7 @@ registerGame({
     const FX = { text: (x, y, t, o) => api.fx.text(x + LW, y, t, o), burst: (x, y, o) => api.fx.burst(x + LW, y, o), flash: (...a) => api.fx.flash(...a), shake: (...a) => api.fx.shake(...a), clear: (...a) => api.fx.clear(...a) };
     const WIDE = W > 460;
     const PX = WIDE ? Math.round((W - 440) / 2) : 20, PW = W - 2 * PX;
-    const DOCK = WIDE ? 74 : 96, DOCK_Y = H - DOCK, AG_Y = DOCK_Y - 28, SLA_Y = AG_Y - 54, PORTAL_Y = 60, SPAWN_Y = 82, SPEC_Y = AG_Y;
+    const DOCK = WIDE ? 74 : 46, DOCK_Y = H - DOCK, AG_Y = DOCK_Y - 28, SLA_Y = AG_Y - 54, PORTAL_Y = 60, SPAWN_Y = 82, SPEC_Y = AG_Y;
     const GLOW = .32;
     const MONO = ' system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     const CATS = [
@@ -1553,6 +1553,8 @@ registerGame({
         g.fillStyle = dc; g.globalAlpha = ds === 'CRITICAL' ? .75 + .25 * Math.sin(time * 9) : 1; rr(lx, 40, tw2, 14, 7); g.fill(); g.globalAlpha = 1; g.fillStyle = '#0b1418'; g.fillText('DESK: ' + ds, lx + 8, 51); }
       g.textAlign = 'right'; g.fillStyle = auto ? '#ffd27a' : '#bfe9ff'; if (W >= 560) g.fillText(auto ? 'AUTOPILOT · any key to play' : (F.ai ? 'AVA: ' : 'TIP: ') + ottoTip(), W - 10, 50);
       g.fillStyle = 'rgba(4,12,16,.92)'; g.fillRect(0, DOCK_Y, W, DOCK); g.strokeStyle = 'rgba(79,224,196,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, DOCK_Y + .5); g.lineTo(W, DOCK_Y + .5); g.stroke();
+
+      if (WIDE) {
       g.font = 'bold 8px' + MONO; g.textAlign = 'left'; g.fillStyle = up.ws ? '#4fe0c4' : '#ff9a7a'; g.fillText(up.ws ? (F.ai ? 'WORKSPACE · AI AGENTS TRIAGE · AI ASSIST SUMMARISES' : 'AGENT WORKSPACE · ONE VIEW') : '3 CONSOLES · SWIVEL CHAIR · SLOWER', 12, DOCK_Y + 8);
       if (!F.kb) { g.fillStyle = 'rgba(255,170,150,.75)'; g.font = '9px' + MONO; g.textAlign = 'left'; g.fillText('POOR KNOWLEDGE · FEW ARTICLES', 12, DOCK_Y + 20); }
       else CATS.forEach((c, k) => { const x = 10 + k * 66; g.fillStyle = c.c; g.globalAlpha = .9; g.font = 'bold 8px' + MONO; g.textAlign = 'left'; g.fillText(c.n, x, DOCK_Y + 19); g.globalAlpha = 1; for (let l = 0; l < 3; l++) { g.fillStyle = l < kb[k] ? c.c : 'rgba(255,255,255,.15)'; g.fillRect(x + l * 14, DOCK_Y + 23, 11, 4); } if (catalog[k]) { g.fillStyle = ARC_C; g.font = 'bold 8px' + MONO; g.fillText('◆'.repeat(catalog[k]), x + 44, DOCK_Y + 28); } });
@@ -1565,6 +1567,7 @@ registerGame({
             if (x + tw > W - 8) { x = x1; y += 20; }
             g.fillStyle = f > 0 ? w.c : 'rgba(8,20,24,.9)'; g.strokeStyle = w.c; g.lineWidth = 1.2; if (f > 0) { g.shadowColor = w.c; g.shadowBlur = (16 * f) * GLOW; }
             rr(x, y, tw, 17, 8); g.fill(); g.stroke(); g.shadowBlur = 0; g.fillStyle = f > 0 ? '#06201c' : w.c; g.fillText(t, x + 7, y + 12); x += tw + 5; }); } }
+      }
       beams.forEach(b => { if (!b.c) return; g.save(); g.globalAlpha = Math.max(0, 1 - b.t / .5); g.strokeStyle = b.c; g.lineWidth = 4; g.shadowColor = b.c; g.shadowBlur = (16) * GLOW; g.beginPath(); g.moveTo(b.ax, b.ay != null ? b.ay : AG_Y - 14); g.lineTo(b.x, b.y); g.stroke(); g.restore(); });
       if (flowBot) { g.save(); g.globalAlpha = Math.min(1, flowBot.t); drawAgent(flowBot.x, AG_Y + 4, true); g.restore(); }
       if (portalT > 0) { g.fillStyle = 'rgba(125,255,176,' + (.15 + .1 * Math.sin(time * 12)) + ')'; g.fillRect(0, PORTAL_Y - 4, W, 10); }
