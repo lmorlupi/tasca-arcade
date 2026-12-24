@@ -40,8 +40,8 @@ registerGame({
       [['..####..','...##...','#..##..#','########','########','..####..','.#....#.','#......#'],
        ['..####..','...##...','...##...','########','########','#.####.#','..#..#..','.#....#.']],
     ];
-    const COLOR = [['#f5d31c'], ['#e5413b'], ['#4cc24a', '#a655b8'], ['#f7b84b'], ['#63d68d'], ['#a5b5ff'], ['#64d7ee'], ['#f58ba3'], ['#68a8ff']];
-    const MAXHP = [1, 1, 2, 1, 1, 1, 1, 1, 1];
+    const COLOR = [['#f5d31c'], ['#e5413b'], ['#4cc24a', '#a655b8'], ['#f7b84b'], ['#63d68d'], ['#a5b5ff'], ['#64d7ee'], ['#f58ba3'], ['#68a8ff'], ['#ff7a6e']];
+    const MAXHP = [1, 1, 2, 1, 1, 1, 1, 1, 1, 1];
     const bmp = (rows, x, y, px, color) => Art.bmpGlow(g, rows, x, y, px, color);
     const ATT = new Set(['dive', 'escort', 'beamIn', 'beam', 'back', 'mutant']);
 
@@ -92,7 +92,7 @@ registerGame({
       const br = 1 + 0.09 * breath;
       return { x: W / 2 + sway + (e.col - 4.5) * DX * br, y: TOP + e.row * DY * (1 + 0.04 * breath) };
     };
-    const mk = (type, col, row, gi, i) => ({ type, col, row, gi, hp: MAXHP[type], state: 'wait', x: 0, y: -40, th: HP, v: 250, delay: 0.15 + gi * 2.5 + i * 0.13, sc: [], si: 0, st: 0 });
+    const mk = (type, col, row, gi, i) => ({ type, col, row, gi, m: i, hp: MAXHP[type], state: 'wait', x: 0, y: -40, th: HP, v: 250, delay: 0.15 + gi * 2.5 + i * 0.13, sc: [], si: 0, st: 0 });
 
     // Dal quadro 5 la formazione cambia forma: diamante, ali, scacchiera, poi il ciclo si ripete.
     const FORMS = ['', 'DIAMANTE', 'ALI', 'SCACCHIERA', ''];
@@ -133,6 +133,21 @@ registerGame({
       t => ({ x: W + 20 - 170 * t, y: H * 0.30 + H * 0.17 * Math.sin(1.9 * t) }),
       t => ({ x: W / 2 + W * 0.30 * Math.sin(2.6 * t), y: -20 + 110 * t + H * 0.10 * (1 - Math.cos(2.6 * t)) }),
     ];
+    const CH_LOOP = [
+      t => ({ x: -20 + 150 * t, y: H * 0.16 + H * 0.34 * Math.sin(Math.min(Math.PI, t * 1.05)) }),
+      t => ({ x: W + 20 - 150 * t, y: H * 0.16 + H * 0.34 * Math.sin(Math.min(Math.PI, t * 1.05)) }),
+      t => ({ x: W * 0.28 + 55 * Math.sin(3 * t), y: -20 + 135 * t }),
+      t => ({ x: W * 0.72 - 55 * Math.sin(3 * t), y: -20 + 135 * t }),
+      t => ({ x: W / 2 + W * 0.22 * Math.asin(Math.sin(2.4 * t)), y: -20 + 120 * t }),
+    ];
+    const CH_SPIRAL = [
+      t => ({ x: -20 + 120 * t + 45 * Math.sin(4 * t), y: H * 0.22 + 45 * Math.cos(4 * t) + 22 * t }),
+      t => ({ x: W + 20 - 120 * t - 45 * Math.sin(4 * t), y: H * 0.22 + 45 * Math.cos(4 * t) + 22 * t }),
+      t => ({ x: W / 2 + (30 + 40 * t) * Math.sin(2.5 * t), y: -20 + 105 * t }),
+      t => ({ x: W / 2 - (30 + 40 * t) * Math.sin(2.5 * t), y: -20 + 105 * t }),
+      t => ({ x: W / 2 + W * 0.36 * Math.cos(1.4 * t), y: -20 + 140 * t }),
+    ];
+    const chPaths = () => [CH, CH_LOOP, CH_SPIRAL][Math.floor((stage - 3) / 4) % 3];
     const buildChallenge = () => {
       const cycle = Math.floor((stage - 3) / 4) % 8;
       const special = [0, 6, 7, 3, 4, 5, 2, 8][cycle];
@@ -202,7 +217,11 @@ registerGame({
       return left;
     };
     const startEntry = e => {
-      const gi = e.gi, s = gi % 2 === 0 ? -1 : 1, side = gi === 2 || gi === 3;
+      // Tre modi di entrare, a rotazione: classico, scambiato (lati/alto) e doppia scia incrociata.
+      const gi = e.gi, style = (stage - 1) % 3;
+      const s = (style === 2 ? e.m : gi) % 2 === 0 ? -1 : 1;
+      const side = style === 0 ? gi === 2 || gi === 3 : style === 1 ? gi !== 2 && gi !== 3 : gi % 2 === 1;
+      e.entryShot = Math.random() < Math.min(0.3, Math.max(0, stage - 3) * 0.06);
       e.v = Math.min(330, 250 + stage * 4);
       if (side) {
         e.x = s < 0 ? -18 : W + 18; e.y = H * 0.30; e.th = s < 0 ? 0.35 : Math.PI - 0.35;
@@ -302,6 +321,7 @@ registerGame({
       let pts;
       if (challenge) pts = 100;
       else if (e.group) pts = 160;
+      else if (e.type === 9) pts = diving ? 1000 : 500;
       else if (e.type === 0) pts = diving ? 100 : 50;
       else if (e.type === 1) pts = diving ? 160 : 80;
       else if (!diving) pts = 150;
@@ -317,7 +337,12 @@ registerGame({
         arp([659, 784, 1047], .065, 'triangle', .025);
       }
       if (e.holding) {
-        if (e.state === 'form' || e.state === 'enter') { boom(e.x, e.y - 24, '#ff6b5e', 16); addText(e.x, e.y - 30, 'NAVE PERSA'); }
+        if (e.state === 'form' || e.state === 'enter') {
+          // Come nell'originale: la nave non liberata passa al nemico e attacca.
+          const n = mk(9, e.col, e.row, e.gi, 0);
+          Object.assign(n, { state: 'dive', x: e.x, y: e.y - 24, th: HP, v: vDive(), shotsLeft: 2, fireT: .8 });
+          enemies.push(n); flash('NAVE NEMICA!');
+        }
         else { rescue = { x: e.x, y: e.y - 24, t: 0 }; arp([392, 523, 659], 0.08, 'triangle', 0.05); }
       }
       if (capt && capt.boss === e) { capt = null; ship.inv = 2; }
@@ -399,7 +424,7 @@ registerGame({
         if (e.dead || e.state === 'wait') continue;
         if (e.state === 'ch') {
           e.t += flightDt * cs;
-          const p = CH[e.gi](e.t), q = CH[e.gi](e.t + 0.03);
+          const P = chPaths()[e.gi], p = P(e.t), q = P(e.t + 0.03);
           e.x = p.x; e.y = p.y; e.th = Math.atan2(q.y - p.y, q.x - p.x);
           if (e.t > 0.6 && (e.y > H + 30 || e.y < -60 || e.x < -50 || e.x > W + 50)) e.dead = true;
           continue;
@@ -421,6 +446,7 @@ registerGame({
         }
         else if (e.state === 'enter') {
           turtle(e, flightDt);
+          if (e.entryShot && e.y > 60 && e.y < SHIP_Y - 160 && deadT <= 0 && !capt) { aimShot(e); e.entryShot = false; }
           if (e.si >= e.sc.length) startHome(e);
         } else if (e.state === 'home') {
           const h = e.h, s = slotOf(e);
@@ -558,6 +584,7 @@ registerGame({
     const drawEnemy = e => {
       const f = ((time * 4) | 0) & 1, col = COLOR[e.type][e.hp < MAXHP[e.type] ? 1 : 0];
       g.save(); g.translate(e.x, e.y); g.rotate(e.th - HP);
+      if (e.type === 9) { g.rotate(Math.PI); drawShip(0, 0, 0.9, '#ff7a6e', '#ffd0cb'); g.restore(); return; }
       bmp(SPR[e.type][f], -12, -12, 3, e.state === 'morph' && Math.floor(e.morphT * 12) % 2 ? '#eef1ff' : col);
       if (e.holding) drawShip(0, -26, 0.7, '#ff7a6e', '#ffd0cb');
       g.restore();
@@ -660,7 +687,7 @@ registerGame({
         get challenge() { return challenge; }, get chHits() { return chHits; },
         get shots() { return shots; },
         get enemyShots() { return ebullets; },
-        get groups() { return groups; }, get types() { return ['Ape','Farfalla','Boss','Scorpione','Razza','Galboss','Libellula','Zanzara','Astronave blu']; },
+        get groups() { return groups; }, get types() { return ['Ape','Farfalla','Boss','Scorpione','Razza','Galboss','Libellula','Zanzara','Astronave blu','Nave perduta']; },
       },
     };
   },
