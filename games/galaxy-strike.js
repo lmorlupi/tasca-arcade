@@ -2,8 +2,8 @@ registerGame({
   id: 'galaxy-strike',
   title: 'GALAXY STRIKE',
   color: '#3d5fe0',
-  blurb: "Abbatti gli alieni e libera la nave catturata per il doppio fuoco.",
-  inputs: ['CROCE + A/B', '9 NEMICI', 'VIBRAZIONE'],
+  blurb: "Trascina la nave, il fuoco è automatico: libera quella catturata per il doppio fuoco.",
+  inputs: ['TRASCINA', 'FUOCO AUTO', 'VIBRAZIONE'],
   size: [360, 640],
   bg: '#070b18',
   flexH: true,
@@ -11,7 +11,8 @@ registerGame({
   create(api) {
     const { cv, g, held } = api;
     const W = cv.width, H = cv.height;
-    const SHIP_Y = H - 62;
+    // Sotto la nave resta una fascia libera per il dito.
+    const SHIP_Y = H - Math.round(Math.max(62, Math.min(150, H * 0.2)));
     const DX = 27, DY = 27, TOP = 78;
     const TAU = Math.PI * 2, HP = Math.PI / 2;
     const ENEMY_FLIGHT_SPEED = 0.88, ENEMY_SHOT_SPEED = 0.85;
@@ -360,7 +361,7 @@ registerGame({
       ship.x += mv * 260 * dt;
       if (touch) ship.x += (touch.x - ship.x) * Math.min(1, dt * 20);
       ship.x = Math.max(mg, Math.min(W - mg, ship.x));
-      if ((touch || held.a || held.b) && cd <= 0 && shots.length < (ship.dual ? 4 : 2)) {
+      if ((phase === 'enter' || phase === 'fight') && cd <= 0 && shots.length < (ship.dual ? 4 : 2)) {
         if (ship.dual) { shots.push({ x: ship.x - 13, y: SHIP_Y - 12 }, { x: ship.x + 13, y: SHIP_Y - 12 }); fired += 2; }
         else { shots.push({ x: ship.x, y: SHIP_Y - 12 }); fired++; }
         cd = 0.18; sfx.shot();
@@ -555,7 +556,7 @@ registerGame({
 
     const onPointer = e => {
       if (e.type === 'down') {
-        if (state === 'title' || state === 'over') { newGame(saved()); return; }
+        if (state === 'title' || state === 'over') newGame(saved());
         touch = { id: e.id, x: e.x };
       } else if (e.type === 'move' && touch && e.id === touch.id) touch.x = e.x;
       else if (e.type === 'up' && touch && e.id === touch.id) touch = null;
@@ -590,7 +591,7 @@ registerGame({
       g.restore();
     };
     const drawBeam = e => {
-      const by = e.y + 14, L = H - 24 - by, a = Math.min(1, e.beamT / 0.4) * (e.beamT > 2.3 ? Math.max(0, (2.6 - e.beamT) / 0.3) : 1);
+      const by = e.y + 14, L = SHIP_Y + 38 - by, a = Math.min(1, e.beamT / 0.4) * (e.beamT > 2.3 ? Math.max(0, (2.6 - e.beamT) / 0.3) : 1);
       if (L <= 0 || a <= 0) return;
       g.save(); g.globalAlpha = a;
       const gr = g.createLinearGradient(0, by, 0, by + L); gr.addColorStop(0, 'rgba(90,200,255,.55)'); gr.addColorStop(1, 'rgba(90,200,255,.12)');
