@@ -2,8 +2,8 @@ registerGame({
   id: 'galaxy-strike',
   title: 'GALAXY STRIKE',
   color: '#3d5fe0',
-  blurb: "Trascina la nave, il fuoco è automatico: libera quella catturata per il doppio fuoco.",
-  inputs: ['TRASCINA', 'FUOCO AUTO', 'VIBRAZIONE'],
+  blurb: "Trascina la nave e spara con il secondo dito: libera quella catturata per il doppio fuoco.",
+  inputs: ['TRASCINA', '2° DITO: FUOCO', 'VIBRAZIONE'],
   size: [360, 640],
   bg: '#070b18',
   flexH: true,
@@ -50,7 +50,7 @@ registerGame({
     let state = 'title', score = 0, reserve = STARTING_RESERVE, stage = 1, time = 0, nextExtra = 20000;
     let ship, shots, enemies, ebullets, texts, rescue, capt;
     let phase = 'intro', phaseT = 0, et = 0, attackT = 1, challenge = false, chHits = 0, chTotal = 0;
-    let deadT = 0, finalDeath = false, touch = null, cd = 0, flashMsg = '', flashT = 0, beamSnd = 0, resultLines = [];
+    let deadT = 0, finalDeath = false, touch = null, trigger = false, cd = 0, flashMsg = '', flashT = 0, beamSnd = 0, resultLines = [];
     let fired = 0, hitsTotal = 0, sway = 0, breath = 0;
     let mutationT = 3.5, mutations = 0, groups = [];
     const SPECIAL = ['SCORPIONI', 'RAZZE', 'GALBOSS'];
@@ -96,14 +96,17 @@ registerGame({
     const mk = (type, col, row, gi, i) => ({ type, col, row, gi, m: i, hp: MAXHP[type], state: 'wait', x: 0, y: -40, th: HP, v: 250, delay: 0.15 + gi * 2.5 + i * 0.13, sc: [], si: 0, st: 0 });
 
     // Dal quadro 5 la formazione cambia forma: diamante, ali, scacchiera, poi il ciclo si ripete.
-    const FORMS = ['', 'DIAMANTE', 'ALI', 'SCACCHIERA', ''];
-    const formVariant = () => (stage < 5 ? 0 : [1, 2, 3, 4][(stage - 5) % 4]);
+    const FORMS = ['', 'DIAMANTE', 'ALI', 'SCACCHIERA', 'FRECCIA', 'ANELLO', 'COLONNE', ''];
+    const formVariant = () => (stage < 5 ? 0 : [1, 2, 3, 4, 5, 6, 7][(stage - 5) % 7]);
     const variantCells = v => {
       const out = [], row = (r, type, cols) => cols.forEach(c => out.push([type, c, r]));
       const rng = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
       row(0, 2, [3, 4, 5, 6]);
       if (v === 1) { row(1, 1, rng(2, 7)); row(2, 1, rng(1, 8)); row(3, 0, rng(2, 7)); row(4, 0, rng(3, 6)); }
       else if (v === 2) { row(1, 1, [1, 2, 7, 8]); row(2, 1, [0, 1, 2, 7, 8, 9]); row(3, 0, [0, 1, 2, 7, 8, 9]); row(4, 0, [0, 1, 8, 9]); row(2, 0, [4, 5]); row(3, 0, [4, 5]); row(4, 0, [4, 5]); }
+      else if (v === 4) { row(1, 1, [4, 5]); row(2, 1, rng(3, 6)); row(3, 1, [2, 3, 6, 7]); row(3, 0, [4, 5]); row(4, 0, [1, 2, 7, 8]); row(5, 0, [0, 1, 8, 9]); }
+      else if (v === 5) { row(1, 1, [2, 3, 6, 7]); row(2, 1, [1, 8]); row(3, 0, [1, 8]); row(4, 0, [2, 3, 6, 7]); row(5, 0, rng(3, 6)); row(2, 0, [4, 5]); row(3, 0, [4, 5]); }
+      else if (v === 6) { for (let r = 1; r <= 4; r++) row(r, r <= 2 ? 1 : 0, [0, 1, 3, 6, 8, 9]); row(5, 0, [3, 6]); }
       else { for (let r = 1; r <= 5; r++) row(r, r <= 2 ? 1 : 0, rng(0, 9).filter(c => (c + r) % 2 === 0)); }
       return out;
     };
@@ -148,7 +151,33 @@ registerGame({
       t => ({ x: W / 2 - (30 + 40 * t) * Math.sin(2.5 * t), y: -20 + 105 * t }),
       t => ({ x: W / 2 + W * 0.36 * Math.cos(1.4 * t), y: -20 + 140 * t }),
     ];
-    const chPaths = () => [CH, CH_LOOP, CH_SPIRAL][Math.floor((stage - 3) / 4) % 3];
+    // Ogni coreografia e' costruita a coppie speculari: m riflette un percorso sull'altro lato.
+    const m = f => t => { const p = f(t); return { x: W - p.x, y: p.y }; };
+    const pair = (a, b, c) => [a, m(a), b, m(b), c];
+    const CH_U = pair(
+      t => ({ x: W * 0.14 + W * 0.36 * (1 - Math.cos(Math.min(Math.PI, t * 1.2))), y: t < 2.6 ? -20 + H * 0.52 * Math.sin(Math.min(Math.PI / 2, t * 0.9)) : H * 0.52 - 20 - 190 * (t - 2.6) }),
+      t => ({ x: -20 + 140 * t, y: H * 0.46 - 70 * t + 60 * Math.sin(2.2 * t) }),
+      t => ({ x: W / 2 + W * 0.18 * Math.sin(3.4 * t), y: -20 + 130 * t }));
+    const CH_CROSS = pair(
+      t => ({ x: -20 + 160 * t, y: 60 + 150 * t * (t < 1.4 ? 1 : 1.4 / t) + 40 * Math.sin(2 * t) }),
+      t => ({ x: -20 + 130 * t, y: H * 0.55 - 100 * t + 30 * Math.sin(5 * t) }),
+      t => ({ x: W / 2 + W * 0.34 * Math.sin(2 * t) * Math.cos(0.7 * t), y: -20 + 100 * t }));
+    const CH_EIGHT = pair(
+      t => ({ x: W * 0.3 + W * 0.2 * Math.sin(2.6 * t), y: t < 4.2 ? -20 + 190 * Math.min(1, t) + 60 * Math.sin(5.2 * t) * Math.min(1, t) : 170 - 200 * (t - 4.2) }),
+      t => ({ x: -20 + 105 * t + 55 * Math.sin(3.6 * t), y: H * 0.34 + 55 * (1 - Math.cos(3.6 * t)) }),
+      t => ({ x: W / 2 + 90 * Math.sin(3 * t), y: -20 + 90 * t + 40 * Math.sin(6 * t) }));
+    const CH_STAIR = pair(
+      t => ({ x: -20 + 190 * (Math.floor(t) * 0.5 + Math.min(0.5, t - Math.floor(t))), y: 70 + 150 * (Math.floor(t) * 0.5 + Math.max(0, t - Math.floor(t) - 0.5)) }),
+      t => ({ x: W * 0.12 + W * 0.3 * Math.abs(Math.sin(1.5 * t)), y: -20 + 120 * t }),
+      t => ({ x: W / 2 + W * 0.3 * Math.sin(1.1 * t), y: -20 + 150 * t - 50 * Math.abs(Math.sin(3.2 * t)) }));
+    const CH_DROP = pair(
+      t => ({ x: W * 0.1 + 34 * t, y: -20 + H * 0.66 * Math.sin(Math.min(Math.PI, t * 1.15)) - Math.max(0, t - 2.73) * 200 }),
+      t => ({ x: W * 0.34 + 45 * Math.sin(7 * t) * Math.min(1, t), y: -20 + 125 * t }),
+      t => ({ x: W / 2 + 26 * t * Math.sin(4 * t), y: -20 + 115 * t }));
+    const CH_SETS = [CH, CH_LOOP, CH_SPIRAL, CH_U, CH_CROSS, CH_EIGHT, CH_STAIR, CH_DROP];
+    const chSet = () => Math.floor((stage - 3) / 4) % CH_SETS.length;
+    const chPaths = () => CH_SETS[chSet()];
+    let chGroup = [];
     const buildChallenge = () => {
       const cycle = Math.floor((stage - 3) / 4) % 8;
       const special = [0, 6, 7, 3, 4, 5, 2, 8][cycle];
@@ -156,7 +185,7 @@ registerGame({
       for (let gi = 0; gi < 5; gi++) for (let i = 0; i < 8; i++) {
         const e = mk(types[gi], 0, 0, gi, i); e.hp = 1; e.delay = 0.2 + gi * 2.6 + i * 0.2; e.t = 0; enemies.push(e);
       }
-      chTotal = 40;
+      chTotal = 40; chGroup = [0, 0, 0, 0, 0];
     };
 
     const spawnStage = () => {
@@ -171,7 +200,7 @@ registerGame({
     const saved = () => api.store.get('stage', 1);
     const newGame = (from = 1) => {
       score = 0; reserve = STARTING_RESERVE; stage = from; nextExtra = 20000; fired = 0; hitsTotal = 0;
-      api.fx.clear(); texts = []; deadT = 0; finalDeath = false; cd = 0; capt = null; rescue = null;
+      api.fx.clear(); texts = []; deadT = 0; finalDeath = false; cd = 0; trigger = false; capt = null; rescue = null;
       ship = { x: W / 2, inv: 0, dual: false, shield: true };
       spawnStage(); state = 'play';
     };
@@ -218,13 +247,26 @@ registerGame({
       return left;
     };
     const startEntry = e => {
-      // Tre modi di entrare, a rotazione: classico, scambiato (lati/alto) e doppia scia incrociata.
-      const gi = e.gi, style = (stage - 1) % 3;
+      // Sei modi di entrare, a rotazione: classico, scambiato (lati/alto), doppia scia incrociata,
+      // risalita dal basso, fila unica al centro e ventaglio dagli angoli.
+      const gi = e.gi, style = (stage - 1) % 6;
       const s = (style === 2 ? e.m : gi) % 2 === 0 ? -1 : 1;
       const side = style === 0 ? gi === 2 || gi === 3 : style === 1 ? gi !== 2 && gi !== 3 : gi % 2 === 1;
       e.entryShot = Math.random() < Math.min(0.3, Math.max(0, stage - 3) * 0.06);
       e.v = Math.min(330, 250 + stage * 4);
-      if (side) {
+      if (style === 3 && (gi === 2 || gi === 3)) {
+        const u = gi === 2 ? -1 : 1;
+        e.x = u < 0 ? -18 : W + 18; e.y = H * 0.66; e.th = u < 0 ? -0.15 : Math.PI + 0.15;
+        e.sc = [[0.5, 0], [0.55, u * 2.4], [TAU / 5.5, u * 5.5]];
+      } else if (style === 4) {
+        const u = e.m % 2 ? 1 : -1;
+        e.x = W / 2 + u * 10; e.y = -18; e.th = HP;
+        e.sc = [[0.6, 0], [0.55, -u * 2.9], [TAU / 6, -u * 6]];
+      } else if (style === 5) {
+        const u = gi % 2 ? 1 : -1;
+        e.x = u < 0 ? -18 : W + 18; e.y = -18; e.th = u < 0 ? 0.9 : Math.PI - 0.9;
+        e.sc = [[0.6 + (e.m % 2) * 0.12, 0], [0.7, u * 2.6], [TAU / 6, -u * 6]];
+      } else if (side) {
         e.x = s < 0 ? -18 : W + 18; e.y = H * 0.30; e.th = s < 0 ? 0.35 : Math.PI - 0.35;
         e.sc = [[0.55, 0], [0.6, s * 3.2], [TAU / 5.5, -s * 5.5]];
       } else {
@@ -331,7 +373,11 @@ registerGame({
       addScore(pts); addText(e.x, e.y - 12, pts);
       boom(e.x, e.y, COLOR[e.type][0], 14); api.haptic(14); sfx.boom();
       if (pts >= 800) api.fx.shake(3, 0.2);
-      if (challenge) chHits++;
+      if (challenge) {
+        chHits++;
+        // Squadriglia intera abbattuta: premio a parte.
+        if (++chGroup[e.gi] === 8) { addScore(1000); addText(e.x, e.y - 30, '+1000'); flash('SQUADRIGLIA! +1000'); arp([659, 784, 1047], .065, 'triangle', .025); }
+      }
       if (e.group && ++e.group.killed === 3) {
         const bonus = (e.group.type - 2) * 1000;
         addScore(bonus); addText(e.x, e.y - 37, '+' + bonus); flash('TERZETTO! +' + bonus);
@@ -356,12 +402,16 @@ registerGame({
         deadT -= dt;
         if (deadT <= 0) { if (finalDeath) { endGame(); return; } respawn(); }
       }
-      if (capt || deadT > 0) return;
+      if (capt || deadT > 0) { trigger = false; return; }
       const mv = (held.right ? 1 : 0) - (held.left ? 1 : 0), mg = ship.dual ? 32 : 18;
       ship.x += mv * 260 * dt;
       if (touch) ship.x += (touch.x - ship.x) * Math.min(1, dt * 20);
       ship.x = Math.max(mg, Math.min(W - mg, ship.x));
-      if ((phase === 'enter' || phase === 'fight') && cd <= 0 && shots.length < (ship.dual ? 4 : 2)) {
+      const armed = phase === 'enter' || phase === 'fight';
+      if (!armed) trigger = false;
+      // Fuoco solo a comando: un colpo per ogni tocco del secondo dito, raffica tenendo A o B.
+      if (armed && (trigger || held.a || held.b) && cd <= 0 && shots.length < (ship.dual ? 4 : 2)) {
+        trigger = false;
         if (ship.dual) { shots.push({ x: ship.x - 13, y: SHIP_Y - 12 }, { x: ship.x + 13, y: SHIP_Y - 12 }); fired += 2; }
         else { shots.push({ x: ship.x, y: SHIP_Y - 12 }); fired++; }
         cd = 0.18; sfx.shot();
@@ -557,7 +607,8 @@ registerGame({
     const onPointer = e => {
       if (e.type === 'down') {
         if (state === 'title' || state === 'over') newGame(saved());
-        touch = { id: e.id, x: e.x };
+        if (!touch) touch = { id: e.id, x: e.x };
+        else if (e.id !== touch.id && state === 'play') trigger = true;
       } else if (e.type === 'move' && touch && e.id === touch.id) touch.x = e.x;
       else if (e.type === 'up' && touch && e.id === touch.id) touch = null;
     };
@@ -624,6 +675,7 @@ registerGame({
         });
         drawShip(W / 2, 420, 1.4);
         if (((performance.now() / 500) | 0) % 2 === 0) text('TOCCA PER INIZIARE', W / 2, 365, 16, 'center', '#f5d31c');
+        text('SECONDO DITO O A: SPARA', W / 2, 446, 11, 'center', '#aab3d8');
         text('RECORD ' + hi, W / 2, 470, 13, 'center');
         if (saved() > 1) { text('TOCCA: CONTINUA DAL QUADRO ' + saved(), W / 2, 494, 12, 'center', '#7bdc72'); text('SELECT: RICOMINCIA', W / 2, 514, 11, 'center', '#aab3d8'); }
         return;
@@ -685,7 +737,7 @@ registerGame({
         get state() { return state; }, get enemies() { return enemies; }, get ship() { return ship; },
         get score() { return score; }, get stage() { return stage; }, get phase() { return phase; },
         get capt() { return capt; }, get rescue() { return rescue; }, get reserve() { return reserve; },
-        get challenge() { return challenge; }, get chHits() { return chHits; },
+        get challenge() { return challenge; }, get chHits() { return chHits; }, get chSet() { return chSet(); },
         get shots() { return shots; },
         get enemyShots() { return ebullets; },
         get groups() { return groups; }, get types() { return ['Ape','Farfalla','Boss','Scorpione','Razza','Galboss','Libellula','Zanzara','Astronave blu','Nave perduta']; },

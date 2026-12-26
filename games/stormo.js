@@ -4,8 +4,8 @@ registerGame({
   author: 'Tasca Arcade',
   license: 'MIT',
   color: '#ff7a3c',
-  blurb: 'Trascina la nave, il fuoco è automatico: cinque quadri tra stormi, uova, condor e il Leviatano. Un secondo dito alza lo scudo.',
-  inputs: ['TRASCINA', 'FUOCO AUTO', 'SCUDO 2° DITO'],
+  blurb: 'Trascina la nave, il fuoco è automatico: cinque quadri tra stormi, uova, condor e l\'astronave madre. Un secondo dito fa scattare lo scudo.',
+  inputs: ['TRASCINA', 'FUOCO AUTO', 'SCUDO A TEMPO'],
   size: [360, 640],
   bg: '#140a1e',
   flexH: true,
@@ -13,51 +13,56 @@ registerGame({
   create(api) {
     const { cv, g, held } = api;
     const W = cv.width, H = cv.height;
-    const SHIP_MIN_Y = H * 0.6, SHIP_MAX_Y = H - 38;
+    // La nave si muove solo in orizzontale; sotto resta spazio per il dito.
+    const SHIP_Y = H - Math.round(Math.max(48, Math.min(120, H * 0.15)));
+    const SHIELD_TIME = 1.2, SHIELD_WAIT = 5;
 
     let hi = api.store.get('hi', 0);
     let state = 'title', score = 0, lives = 3, wave = 1, time = 0;
     let ship, shots, ebul, birds, boss, shootT, diveT, stageT, deadT, bannerT, bannerTxt, fireT, extra;
-    let bigs = [], finger = null, shieldFinger = null;
+    let bigs = [], finger = null;
     let target = null, pups = [], rings = [], sparks = [], pw = { dbl: 0, ext: 0 }, trailT = 0, muzzle = 0;
     const stars = Array.from({ length: 80 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 1.8 + .3 }));
     const ring = (x, y, color, r1 = 40, life = .45, w = 3) => rings.push({ x, y, color, r1, life, t: 0, w });
     const dropPup = (x, y) => { if (Math.random() < 0.14) pups.push({ x, y, type: Math.random() < 0.55 ? 'D' : 'S', t: 0 }); };
 
-    const kind = () => (wave - 1) % 5;           // 0 griglia, 1 anello, 2 uova e condor, 3 falchi, 4 boss
+    const kind = () => (wave - 1) % 5;           // 0 stormo, 1 cuneo, 2 uova e condor, 3 uova e falchi, 4 astronave madre
     const diff = () => Math.floor((wave - 1) / 5);
 
     const spawnWave = () => {
       birds = []; bigs = []; boss = null; ebul = []; shots = [];
       const k = kind(), d = diff();
-      if (k === 0) {
-        const cols = 6, rows = 2 + Math.min(d, 2);
-        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-          birds.push({ hx: 40 + c * 56, hy: 90 + r * 38, x: -30, y: -30, st: 'enter', t: -(r * cols + c) * 0.09, hp: 1, ph: Math.random() * 6, amp: 50, grid: true, col: r % 2 ? '#ffb02e' : '#ff5a4a' });
-        }
-      } else if (k === 1) {
-        const rings = [[7, 52], [11, 100]];
-        rings.forEach(([n, rad], ri) => { for (let i = 0; i < n; i++) birds.push({ ring: ri, a0: (i / n) * Math.PI * 2, rad, x: W / 2, y: -30, hx: 0, hy: 0, st: 'enter', t: -i * 0.07, hp: 1, ph: Math.random() * 6, amp: 55, col: ri ? '#4fd8ff' : '#c06bff' });
+      if (k === 0 || k === 1) {
+        // 16 uccelli: a ranghi sfalsati nel primo quadro, a cuneo nel secondo.
+        const rows = k === 0 ? [[2], [4], [6], [4]] : [[2], [2], [2], [2], [2], [2], [2], [2]];
+        let i = 0;
+        rows.forEach(([n], r) => {
+          for (let c = 0; c < n; c++, i++) {
+            const hx = k === 0 ? W / 2 + (c - (n - 1) / 2) * 52 : W / 2 + (c ? 1 : -1) * (18 + r * 19);
+            const hy = k === 0 ? 76 + r * 38 : 72 + r * 24;
+            birds.push({ hx, hy, x: -30, y: -30, st: 'enter', t: -i * 0.09, hp: 1, ph: Math.random() * 6, amp: 50, col: k ? (r % 2 ? '#4fd8ff' : '#c06bff') : (r % 2 ? '#ffb02e' : '#ff5a4a') });
+          }
         });
       } else if (k === 2 || k === 3) {
         const hawk = k === 3, n = (hawk ? 6 : 5) + Math.min(d, 2);
         for (let i = 0; i < n; i++) {
           const hx = 55 + (i % 3) * 125 + (Math.floor(i / 3) % 2 ? 30 : -10), hy = 80 + Math.floor(i / 3) * 62;
-          bigs.push({ hawk, hx, hy, x: hx, y: hawk ? -40 - i * 30 : hy, egg: !hawk, hatch: 1.6 + i * 0.7 + Math.random(), age: 0, wl: 0, wr: 0, ph: i * 1.3, col: hawk ? '#7ad8ff' : '#ff8a3c' });
+          bigs.push({ hawk, hx, hy, x: hx, y: hy, egg: true, hatch: 1.6 + i * 0.7 + Math.random(), age: 0, wl: 0, wr: 0, ph: i * 1.3, col: hawk ? '#7ad8ff' : '#ff8a3c' });
         }
       } else {
-        const hp = 7 + d * 3;
-        boss = { x: W / 2, y: 98, hp, max: hp, dir: 1, fireT: 1.6, rot: 0, age: 0, tiles: [], belt: Array(14).fill(true) };
-        for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) boss.tiles.push({ c, r, hp: 1 + (r === 0 && d > 0 ? 1 : 0) });
+        // Un solo colpo sul pilota basta, ma prima va aperto un varco in cintura e scafo.
+        boss = { x: W / 2, y: 70, hp: 1, max: 1, dir: 1, fireT: 1.6, rot: 0, age: 0, tiles: [], belt: Array(14).fill(true) };
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) boss.tiles.push({ c, r, hp: 1 + (r < Math.min(d, 2) ? 1 : 0) });
+        for (let i = 0; i < 8; i++) birds.push({ hx: W / 2 + (i - 3.5) * 40, hy: H * 0.45 + (i % 2) * 20, x: -30, y: -30, st: 'enter', t: -1 - i * 0.12, hp: 1, ph: i, amp: 50, col: '#ff5a4a' });
       }
       shootT = 1.5; diveT = 3; stageT = 0;
-      bannerTxt = ['STORMO', 'VORTICE', 'NIDO DEI CONDOR', 'FALCHI DI GHIACCIO', 'IL LEVIATANO'][k] + (k < 4 ? ' · ' + wave : ''); bannerT = 1.6;
+      bannerTxt = ['STORMO', 'CUNEO', 'NIDO DEI CONDOR', 'FALCHI DI GHIACCIO', 'ASTRONAVE MADRE'][k] + (k < 4 ? ' · ' + wave : ''); bannerT = 1.6;
     };
 
     const newGame = () => {
       score = 0; lives = 3; wave = 1; time = 0; extra = 0; api.fx.clear(); pups = []; rings = []; sparks = []; pw = { dbl: 0, ext: 0 };
-      ship = { x: W / 2, y: SHIP_MAX_Y - 20, en: 100, sh: false, lock: false, inv: 1.5 };
-      fireT = 0; deadT = 0; target = null; finger = null; shieldFinger = null; state = 'play'; spawnWave();
+      ship = { x: W / 2, y: SHIP_Y, sh: false, shT: 0, shCd: 0, inv: 1.5 };
+      fireT = 0; deadT = 0; target = null; finger = null; state = 'play'; spawnWave();
     };
 
     const homePos = (b) => {
@@ -70,11 +75,16 @@ registerGame({
 
     const addPts = (n, x, y) => { score += n; if (x !== undefined) api.fx.text(x, y, '+' + n, { color: '#ffe27a', size: 14 }); if (score > hi) { hi = score; api.store.set('hi', hi); } if (score >= extra + 5000) { extra += 5000; if (lives < 5) { lives++; api.beep(880, .25, 'square', .2); api.fx.text(W / 2, H / 2, 'VITA EXTRA', { color: '#7dffb0', size: 18 }); } } };
 
+    const raiseShield = () => {
+      if (state !== 'play' || deadT > 0 || ship.shT > 0 || ship.shCd > 0) return;
+      ship.shT = SHIELD_TIME; ship.shCd = pw.ext > 0 ? SHIELD_WAIT * 0.5 : SHIELD_WAIT; api.beep(620, .12, 'triangle', .12); api.haptic(12);
+    };
+
     const killShip = () => {
       if (deadT > 0 || ship.inv > 0) return;
       api.fx.burst(ship.x, ship.y, { n: 36, color: '#ffd27a', speed: 230, life: .8, size: 3, glow: true }); ring(ship.x, ship.y, '#ffd27a', 90, .6, 4); pw.dbl = 0;
       api.fx.shake(10, .4); api.fx.flash('#ffffff', .25, .5); api.haptic(60); api.beep(90, .5, 'sawtooth', .3);
-      lives--; deadT = 1.4; ship.sh = false;
+      lives--; deadT = 1.4; ship.sh = false; ship.shT = 0;
     };
 
     const ebFire = (x, y, tx, ty, sp) => {
@@ -97,7 +107,7 @@ registerGame({
       pups = pups.filter(u => {
         if (deadT <= 0 && Math.hypot(u.x - ship.x, u.y - ship.y) < 24) {
           if (u.type === 'D') { pw.dbl = 18; api.fx.text(u.x, u.y - 10, 'FUOCO DOPPIO', { color: '#ffd27a', size: 13 }); }
-          else { pw.ext = 15; ship.en = 100; ship.lock = false; api.fx.text(u.x, u.y - 10, 'SCUDO PLUS', { color: '#7ad8ff', size: 13 }); }
+          else { pw.ext = 15; ship.shCd = 0; api.fx.text(u.x, u.y - 10, 'SCUDO PLUS', { color: '#7ad8ff', size: 13 }); }
           ring(ship.x, ship.y, u.type === 'D' ? '#ffd27a' : '#7ad8ff', 60, .5, 3); api.beep(740, .08, 'triangle', .14); setTimeout(() => api.beep(1110, .12, 'triangle', .14), 70); api.haptic(15);
           return false;
         }
@@ -107,21 +117,23 @@ registerGame({
       // Nave
       if (deadT > 0) {
         deadT -= dt;
-        if (deadT <= 0) { if (lives <= 0) { state = 'over'; return; } ship.x = W / 2; ship.y = SHIP_MAX_Y - 20; ship.en = 100; ship.lock = false; ship.inv = 2.2; ebul = []; }
+        if (deadT <= 0) { if (lives <= 0) { state = 'over'; return; } ship.x = W / 2; ship.shCd = 0; ship.inv = 2.2; ebul = []; }
       } else {
-        const mx = (held.right ? 1 : 0) - (held.left ? 1 : 0), my = (held.down ? 1 : 0) - (held.up ? 1 : 0);
-        if (target) { const dx = target.x - ship.x, dy = target.y - ship.y; ship.x += Math.max(-900 * dt, Math.min(900 * dt, dx)); ship.y += Math.max(-900 * dt, Math.min(900 * dt, dy)); }
-        ship.x += mx * 250 * dt; ship.y += my * 200 * dt;
-        ship.x = Math.max(18, Math.min(W - 18, ship.x)); ship.y = Math.max(SHIP_MIN_Y, Math.min(SHIP_MAX_Y, ship.y));
+        const mx = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+        if (held.b) raiseShield();
+        ship.sh = ship.shT > 0;
+        if (ship.sh) ship.shT -= dt;
+        else {
+          ship.shCd = Math.max(0, ship.shCd - dt);
+          if (target) ship.x += Math.max(-900 * dt, Math.min(900 * dt, target.x - ship.x));
+          ship.x += mx * 250 * dt;
+        }
+        ship.x = Math.max(18, Math.min(W - 18, ship.x));
         if (ship.inv > 0) ship.inv -= dt;
-        // Scudo
-        const want = (held.b || shieldFinger !== null) && !ship.lock && ship.en > 0;
-        ship.sh = want;
-        if (want) { ship.en -= 55 * (pw.ext > 0 ? 0.45 : 1) * dt; if (ship.en <= 0) { ship.en = 0; ship.lock = true; api.beep(120, .2, 'square', .15); } }
-        else { ship.en = Math.min(100, ship.en + (ship.lock ? 18 : 24) * dt); if (ship.lock && ship.en >= 35) ship.lock = false; }
         // Sparo
         fireT -= dt;
-        if (!ship.sh && bannerT <= 0.6 && fireT <= 0 && shots.length < (pw.dbl > 0 ? 8 : 4)) {
+        const maxShots = (kind() === 1 ? 4 : 1) * (pw.dbl > 0 ? 2 : 1);
+        if (!ship.sh && bannerT <= 0.6 && fireT <= 0 && shots.length < maxShots) {
           if (pw.dbl > 0) { shots.push({ x: ship.x - 8, y: ship.y - 14 }, { x: ship.x + 8, y: ship.y - 14 }); api.beep(1000, .03, 'square', .03); }
           else { shots.push({ x: ship.x, y: ship.y - 16 }); api.beep(880, .03, 'square', .03); }
           fireT = 0.17; muzzle = 0.06;
@@ -131,7 +143,7 @@ registerGame({
         if (trailT <= 0) { trailT = 0.025; sparks.push({ x: ship.x + (Math.random() - .5) * 5, y: ship.y + 12, vx: (Math.random() - .5) * 30, vy: 90 + Math.random() * 60, life: .35, t: 0, c: Math.random() < .5 ? '#ffb02e' : '#ff5a2a' }); }
       }
 
-      shots.forEach(s => s.y -= 540 * dt); shots = shots.filter(s => s.y > -10);
+      shots.forEach(s => s.y -= 700 * dt); shots = shots.filter(s => s.y > -10);
 
       // Uccelli
       const d = diff();
@@ -169,7 +181,7 @@ registerGame({
       // Condor e falchi
       bigs.forEach(b => {
         b.age += dt; b.wl = Math.max(0, b.wl - dt); b.wr = Math.max(0, b.wr - dt);
-        if (b.egg) { b.hatch -= dt; if (b.hatch <= 0) { b.egg = false; b.age = 0; ring(b.x, b.y, b.col, 36, .4, 3); api.beep(420, .15, 'triangle', .1); } return; }
+        if (b.egg) { b.x = Math.max(34, Math.min(W - 34, b.hx + Math.sin(b.age * 1.1 + b.ph) * 26)); b.hatch -= dt; if (b.hatch <= 0) { b.egg = false; b.age = 0; ring(b.x, b.y, b.col, 36, .4, 3); api.beep(420, .15, 'triangle', .1); } return; }
         const sp = (b.hawk ? 1.25 : 0.9) + d * 0.1, swoop = Math.pow(Math.max(0, Math.sin(b.age * sp * 0.9 + b.ph)), 3);
         const px = Math.max(34, Math.min(W - 34, b.hx + Math.sin(b.age * sp + b.ph) * (b.hawk ? 90 : 60))), py = b.hy + swoop * (H * 0.82 - b.hy) * Math.min(1, b.age / 4);
         const dx = px - b.x, dy = py - b.y, l = Math.hypot(dx, dy), step = 240 * dt;
@@ -179,7 +191,7 @@ registerGame({
 
       // Boss
       if (boss) {
-        boss.age += dt; boss.y = 98 + Math.min(boss.age * 2.5, Math.max(0, Math.min(90, H * 0.45 - 180)));
+        boss.age += dt; boss.y = 70 + Math.min(boss.age * 4, Math.max(0, SHIP_Y - 230));
         boss.x = W / 2 + Math.sin(time * 0.55) * (W / 2 - 100); boss.rot += dt;
         boss.fireT -= dt;
         if (boss.fireT <= 0 && deadT <= 0) {
@@ -307,8 +319,9 @@ registerGame({
         const flap = Math.sin(time * (b.hawk ? 12 : 8) + b.ph) * 7;
         g.fillStyle = b.col;
         [[-1, b.wl], [1, b.wr]].forEach(([s, gone]) => {
-          if (gone > 0) return;
-          g.beginPath(); g.moveTo(s * 6, -4); g.lineTo(s * 33, -10 + flap); g.lineTo(s * 26, 2 + flap * .5); g.lineTo(s * 20, -1 + flap * .4); g.lineTo(s * 15, 7); g.lineTo(s * 6, 5); g.closePath(); g.fill();
+          const grown = gone > 1.2 ? 0 : 1 - gone / 1.2;
+          if (grown <= 0) return;
+          g.save(); g.scale(0.25 + 0.75 * grown, 1); g.beginPath(); g.moveTo(s * 6, -4); g.lineTo(s * 33, -10 + flap); g.lineTo(s * 26, 2 + flap * .5); g.lineTo(s * 20, -1 + flap * .4); g.lineTo(s * 15, 7); g.lineTo(s * 6, 5); g.closePath(); g.fill(); g.restore();
         });
         g.fillStyle = '#3a1f4a'; g.beginPath(); g.ellipse(0, 0, 8, 12, 0, 0, 7); g.fill();
         g.shadowBlur = 0; g.fillStyle = '#ffe27a'; g.fillRect(-4, -6, 3, 3); g.fillRect(1, -6, 3, 3);
@@ -368,7 +381,7 @@ registerGame({
         birds = [{ x: W / 2 - 60, y: H * 0.4, ph: 0, col: '#ff5a4a' }, { x: W / 2, y: H * 0.4 + 14, ph: 1, col: '#ffb02e' }, { x: W / 2 + 60, y: H * 0.4, ph: 2, col: '#4fd8ff' }];
         birds.forEach(drawBird); birds = [];
         g.fillStyle = '#cfd5ff'; g.font = '15px ui-monospace, monospace';
-        ['Trascina il dito: muovi', 'Fuoco automatico', 'Secondo dito: scudo'].forEach((t, i) => g.fillText(t, W / 2, H * 0.55 + i * 24));
+        ['Trascina il dito: muovi', 'Fuoco automatico', 'Secondo dito: scudo a tempo'].forEach((t, i) => g.fillText(t, W / 2, H * 0.55 + i * 24));
         g.fillStyle = '#ffe27a'; g.font = 'bold 18px ui-monospace, monospace'; if (Math.floor(time * 2) % 2 === 0 || true) g.fillText('TOCCA PER GIOCARE', W / 2, H * 0.78);
         g.fillStyle = '#8a93b8'; g.font = '14px ui-monospace, monospace'; g.fillText('RECORD ' + hi, W / 2, H * 0.85);
         return;
@@ -397,7 +410,7 @@ registerGame({
       g.textAlign = 'right'; g.fillText('RECORD ' + hi, W - 10, 20);
       g.textAlign = 'left'; g.fillStyle = '#ffb02e'; g.fillText('♥'.repeat(Math.max(0, lives)), 10, H - 10);
       g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(W - 110, H - 20, 100, 8);
-      g.fillStyle = ship.lock ? '#ff5a4a' : '#7ad8ff'; g.fillRect(W - 110, H - 20, ship.en, 8);
+      g.fillStyle = ship.shCd > 0 ? '#5a6aa0' : '#7ad8ff'; g.fillRect(W - 110, H - 20, 100 * (1 - Math.min(1, ship.shCd / SHIELD_WAIT)), 8);
       g.fillStyle = '#8a93b8'; g.font = '11px ui-monospace, monospace'; g.textAlign = 'right'; g.fillText('SCUDO', W - 114, H - 12);
       g.textAlign = 'left';
       if (bannerT > 0 && state === 'play') banner([bannerTxt]);
@@ -408,7 +421,12 @@ registerGame({
     return {
       update,
       render,
+      debug: {
+        goWave(n) { wave = n; spawnWave(); }, get wave() { return wave; }, get state() { return state; }, get ship() { return ship; },
+        get birds() { return birds; }, get bigs() { return bigs; }, get boss() { return boss; }, get shots() { return shots; },
+      },
       onPress(k) {
+        if (k === 'b') raiseShield();
         if (k === 'start' || k === 'a') {
           if (state === 'title' || state === 'over') newGame();
           else if (k === 'start') state = state === 'play' ? 'pause' : 'play';
@@ -418,13 +436,12 @@ registerGame({
         if (state === 'title' || state === 'over') { if (e.type !== 'down') return; newGame(); }
         if (e.type === 'up') {
           if (e.id === finger) { finger = null; target = null; }
-          if (e.id === shieldFinger) shieldFinger = null;
           return;
         }
-        if (e.type === 'down') { if (finger === null) finger = e.id; else if (e.id !== finger) shieldFinger = e.id; }
-        if (e.id === finger) target = { x: e.x, y: Math.max(SHIP_MIN_Y, Math.min(SHIP_MAX_Y, e.y - 50)) };
+        if (e.type === 'down') { if (finger === null) finger = e.id; else if (e.id !== finger) raiseShield(); }
+        if (e.id === finger) target = { x: e.x };
       },
-      onHide() { if (state === 'play') state = 'pause'; target = null; finger = null; shieldFinger = null; },
+      onHide() { if (state === 'play') state = 'pause'; target = null; finger = null; },
     };
   },
 });
