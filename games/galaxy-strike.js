@@ -2,8 +2,8 @@ registerGame({
   id: 'galaxy-strike',
   title: 'GALAXY STRIKE',
   color: '#3d5fe0',
-  blurb: "Trascina la nave e spara con il secondo dito: libera quella catturata per il doppio fuoco.",
-  inputs: ['TRASCINA', '2° DITO: FUOCO', 'VIBRAZIONE'],
+  blurb: "Muovi la nave con le frecce e spara con FUOCO: libera quella catturata per il doppio fuoco.",
+  inputs: ['◀ ▶', 'FUOCO', 'VIBRAZIONE'],
   size: [360, 640],
   bg: '#070b18',
   flexH: true,
@@ -11,8 +11,7 @@ registerGame({
   create(api) {
     const { cv, g, held } = api;
     const W = cv.width, H = cv.height;
-    // Sotto la nave resta una fascia libera per il dito.
-    const SHIP_Y = H - Math.round(Math.max(62, Math.min(150, H * 0.2)));
+    const SHIP_Y = H - 62;
     const DX = 27, DY = 27, TOP = 78;
     const TAU = Math.PI * 2, HP = Math.PI / 2;
     const ENEMY_FLIGHT_SPEED = 0.88, ENEMY_SHOT_SPEED = 0.85;
@@ -50,7 +49,7 @@ registerGame({
     let state = 'title', score = 0, reserve = STARTING_RESERVE, stage = 1, time = 0, nextExtra = 20000;
     let ship, shots, enemies, ebullets, texts, rescue, capt;
     let phase = 'intro', phaseT = 0, et = 0, attackT = 1, challenge = false, chHits = 0, chTotal = 0;
-    let deadT = 0, finalDeath = false, touch = null, trigger = false, cd = 0, flashMsg = '', flashT = 0, beamSnd = 0, resultLines = [];
+    let deadT = 0, finalDeath = false, trigger = false, cd = 0, flashMsg = '', flashT = 0, beamSnd = 0, resultLines = [];
     let fired = 0, hitsTotal = 0, sway = 0, breath = 0;
     let mutationT = 3.5, mutations = 0, groups = [];
     const SPECIAL = ['SCORPIONI', 'RAZZE', 'GALBOSS'];
@@ -405,12 +404,11 @@ registerGame({
       if (capt || deadT > 0) { trigger = false; return; }
       const mv = (held.right ? 1 : 0) - (held.left ? 1 : 0), mg = ship.dual ? 32 : 18;
       ship.x += mv * 260 * dt;
-      if (touch) ship.x += (touch.x - ship.x) * Math.min(1, dt * 20);
       ship.x = Math.max(mg, Math.min(W - mg, ship.x));
       const armed = phase === 'enter' || phase === 'fight';
       if (!armed) trigger = false;
-      // Fuoco solo a comando: un colpo per ogni tocco del secondo dito, raffica tenendo A o B.
-      if (armed && (trigger || held.a || held.b) && cd <= 0 && shots.length < (ship.dual ? 4 : 2)) {
+      // Fuoco solo a comando: un colpo per ogni pressione.
+      if (armed && trigger && cd <= 0 && shots.length < (ship.dual ? 4 : 2)) {
         trigger = false;
         if (ship.dual) { shots.push({ x: ship.x - 13, y: SHIP_Y - 12 }, { x: ship.x + 13, y: SHIP_Y - 12 }); fired += 2; }
         else { shots.push({ x: ship.x, y: SHIP_Y - 12 }); fired++; }
@@ -604,19 +602,16 @@ registerGame({
       updateRescue(dt);
     };
 
-    const onPointer = e => {
-      if (e.type === 'down') {
-        if (state === 'title' || state === 'over') newGame(saved());
-        if (!touch) touch = { id: e.id, x: e.x };
-        else if (e.id !== touch.id && state === 'play') trigger = true;
-      } else if (e.type === 'move' && touch && e.id === touch.id) touch.x = e.x;
-      else if (e.type === 'up' && touch && e.id === touch.id) touch = null;
-    };
+    // Lo schermo serve solo per iniziare: la nave si guida con i tasti.
+    const onPointer = e => { if (e.type === 'down' && (state === 'title' || state === 'over')) newGame(saved()); };
     const act = k => {
       if (k === 'start') {
         if (state === 'title' || state === 'over') newGame(saved());
         else if (state === 'play') state = 'pause';
         else if (state === 'pause') state = 'play';
+      } else if (k === 'a' || k === 'b') {
+        if (state === 'title') newGame(saved());
+        else if (state === 'play') trigger = true;
       } else if (k === 'select') { if (state === 'title') api.store.set('stage', 1); newGame(1); }
     };
 
@@ -675,7 +670,7 @@ registerGame({
         });
         drawShip(W / 2, 420, 1.4);
         if (((performance.now() / 500) | 0) % 2 === 0) text('TOCCA PER INIZIARE', W / 2, 365, 16, 'center', '#f5d31c');
-        text('SECONDO DITO O A: SPARA', W / 2, 446, 11, 'center', '#aab3d8');
+        text('FRECCE E FUOCO IN BASSO', W / 2, 446, 11, 'center', '#aab3d8');
         text('RECORD ' + hi, W / 2, 470, 13, 'center');
         if (saved() > 1) { text('TOCCA: CONTINUA DAL QUADRO ' + saved(), W / 2, 494, 12, 'center', '#7bdc72'); text('SELECT: RICOMINCIA', W / 2, 514, 11, 'center', '#aab3d8'); }
         return;
@@ -728,7 +723,7 @@ registerGame({
     return {
       onPress: act,
       onPointer,
-      onHide() { if (state === 'play') state = 'pause'; touch = null; },
+      onHide() { if (state === 'play') state = 'pause'; },
       update,
       render,
       debug: {

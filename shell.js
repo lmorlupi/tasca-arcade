@@ -15,7 +15,9 @@
 
   let mode = 'boot', inst = null, cur = null, sel = 0, launching = false, audioGeneration = 0, fullRequest = null;
   const held = {};
-  const TOUCH_ONLY = new Set(['isola-felice','biliardo','spaccaquindici','bolle-pop','briscola','scopa','tresette','dama','scacchi','flick-hoops','tetris-classico','brick-rush','incident-rush','stormo','galaxy-strike']);
+  const TOUCH_ONLY = new Set(['isola-felice','biliardo','spaccaquindici','bolle-pop','briscola','scopa','tresette','dama','scacchi','flick-hoops','tetris-classico','brick-rush','incident-rush','stormo']);
+  // Giochi con barra propria in fondo (◀ ▶ FUOCO) e Menu/Select/Start in alto.
+  const FIRE_BAR = new Set(['galaxy-strike']);
   const WIDE_GAMES = new Set(['sfere-ribelli','brick-rush','500run','biliardo','mario-kart','mouse-castle']);
   const gameSize = def => {
     let w = def.size[0], h = def.size[1];
@@ -603,7 +605,7 @@
     audioGeneration++; audio.stop();
     if (inst && inst.destroy) inst.destroy();
     inst = null; cur = null; mode = 'menu';
-    document.body.classList.remove('playing','padless','pad-peek','landscape-ok','large-pad','fill-height'); orientGame();
+    document.body.classList.remove('playing','padless','pad-peek','landscape-ok','large-pad','fill-height','fire-bar'); orientGame();
     if (FX) FX.api.clear();
     cv.style.transform = ''; shook = false;
     letSleep();
@@ -625,6 +627,7 @@
       // I giochi "flexH" prendono l'altezza che serve a riempire lo schermo senza fasce ai lati.
       document.body.classList.add('playing');
       document.body.classList.toggle('padless', TOUCH_ONLY.has(def.id));
+      document.body.classList.toggle('fire-bar', FIRE_BAR.has(def.id));
       document.body.classList.toggle('landscape-ok', WIDE_GAMES.has(def.id));
       document.body.classList.toggle('large-pad', !!def.largePad);
       document.body.classList.toggle('fill-height', !!def.fillHeight);
@@ -698,6 +701,17 @@
     b.addEventListener('pointercancel', up);
     b.addEventListener('lostpointercapture', up);
   });
+  const fireBtn = $('fire');
+  fireBtn.addEventListener('pointerdown', e => { e.preventDefault(); try { fireBtn.setPointerCapture(e.pointerId); } catch (err) {} press('a'); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => fireBtn.addEventListener(t, () => release('a')));
+  // Sinistra e destra: il pollice può scivolare da un tasto all'altro senza staccarsi.
+  const steerEl = $('steer');
+  let steerId = null, steerKey = null;
+  const steerTo = k => { if (k === steerKey) return; if (steerKey) release(steerKey); steerKey = k; if (k) press(k); };
+  const steerAt = e => { const r = steerEl.getBoundingClientRect(); steerTo(e.clientX < r.left + r.width / 2 ? 'left' : 'right'); };
+  steerEl.addEventListener('pointerdown', e => { e.preventDefault(); steerId = e.pointerId; try { steerEl.setPointerCapture(e.pointerId); } catch (err) {} steerAt(e); });
+  steerEl.addEventListener('pointermove', e => { if (e.pointerId === steerId) steerAt(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => steerEl.addEventListener(t, e => { if (e.pointerId === steerId) { steerId = null; steerTo(null); } }));
   const goHome = () => { if (mode === 'game') toMenu(); };
   $('home').addEventListener('pointerup', goHome);
   $('home').addEventListener('click', goHome);

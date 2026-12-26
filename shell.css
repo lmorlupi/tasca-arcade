@@ -358,3 +358,17 @@ ol.help b { color: #ffe27a; }
 @media (orientation: landscape) {
   .ios-home body .gbc { padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 16px)); }
 }
+
+/* Barra ◀ ▶ FUOCO: comandi di sistema in alto, tre tasti grandi in fondo. */
+.firebar { display: none; }
+.playing.fire-bar .firebar { display: flex; flex: 0 0 auto; justify-content: space-between; gap: 14px; padding: 10px 10px 8px; touch-action: none; }
+.playing.fire-bar .pad, .playing.fire-bar .pad-toggle { display: none !important; }
+.playing.fire-bar .meta { order: -2; }
+.firebar .steer { display: flex; gap: 8px; touch-action: none; }
+.firebar button {
+  height: 72px; border: 0; border-radius: 18px; color: #fff; background: #1b1830; font: 800 26px ui-monospace, Menlo, monospace;
+  box-shadow: 0 4px 0 rgba(0,0,0,.35); touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.firebar .steer button { width: min(84px, 22vw); }
+.firebar .fire { flex: 1 1 auto; max-width: 170px; background: #d63b4a; font-size: 22px; }
+.firebar button.on { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.35); filter: brightness(1.25); }
