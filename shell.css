@@ -372,3 +372,8 @@ ol.help b { color: #ffe27a; }
 .firebar .steer button { width: min(84px, 22vw); }
 .firebar .fire { flex: 1 1 auto; max-width: 170px; background: #d63b4a; font-size: 22px; }
 .firebar button.on { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.35); filter: brightness(1.25); }
+
+/* Galaxy Strike usa tutta l'altezza: comandi di sistema in cima, tasti di gioco vicino al bordo basso. */
+.playing.fire-bar .gbc { bottom: 0; height: auto; max-height: none; padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 18px)); }
+.ios-home body.playing.fire-bar .gbc { padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 2px)); }
+.playing.fire-bar .firebar { padding-bottom: 4px; }
