@@ -14,7 +14,7 @@ registerGame({
     const SHIP_Y = H - 62;
     const DX = 27, DY = 27, TOP = 78;
     const TAU = Math.PI * 2, HP = Math.PI / 2;
-    const ENEMY_FLIGHT_SPEED = 0.88, ENEMY_SHOT_SPEED = 0.85;
+    const ENEMY_FLIGHT_SPEED = 0.70, ENEMY_SHOT_SPEED = 0.85;
     const STARTING_RESERVE = 3;
     const PAL = ['#070b18', '#1f2744', '#5a6aa0', '#eef1ff'];
 
