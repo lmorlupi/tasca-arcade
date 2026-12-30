@@ -26,6 +26,13 @@ Nei giochi giocabili col tocco, inclusi Brick Rush e Stormo, la pulsantiera scom
 
   **Guida facile** è ora la modalità iniziale: accelerazione automatica, aiuto nelle curve e nel superare chi precede, sterzo progressivo, frenata anticipata e telecamera più morbida. Giù frena anche con il gas automatico. Dal menu scegli **GUIDA: CLASSICA** per il gas manuale. Piloti e kart hanno più dettagli; ogni ambiente ha nuovi elementi, ombre e texture, con monete animate, polvere e scintille. La musica del gioco si può cambiare dalla pausa.
 
+- **Nuova grafica per cinque arcade:** Stormo, Galaxy Strike, Brick Rush, 500 Run e Rock Storm sono ridisegnati ad alta definizione; regole, comandi, punteggi e record non cambiano.
+  - **Stormo:** uccelli con piume e ali animate, condor e falchi dettagliati, astronave madre a rilievo, cinque cieli con pianeti, nebulose e aurora.
+  - **Galaxy Strike:** nove alieni ridisegnati con ali battenti, nuova nave con scie e scudo a bolla, cinque settori spaziali, esplosioni a strati.
+  - **Brick Rush:** mattoni in vetro, argento e oro, racchetta illuminata, frammenti e quattro ambienti: città al neon, mare al tramonto, fondale e aurora.
+  - **500 Run:** panorami di Napoli, Roma, Firenze, Venezia e Sicilia con i loro monumenti, alberi e case dettagliati, auto lucide, tachimetro a lancetta; tolte le righe tra i tratti di strada e la foschia che tagliava gli alberi.
+  - **Rock Storm:** asteroidi con crateri e venature di minerale, nuova nave, pianeti e polvere dopo ogni esplosione.
+
 - **Galaxy Strike, nemici avanzati:** dai quadri 4, 8 e 12 compaiono rispettivamente scorpioni, razze e Galboss, poi il ciclo si ripete. Un alieno lampeggia e si divide in tre: 160 punti ciascuno, più 1000/2000/3000 per il terzetto completo. Se qualcuno fugge rientra un solo alieno nella formazione. Nei bonus successivi arrivano anche libellule, zanzare e astronavi blu. Restano il raggio traente e la doppia nave; in fondo ci sono ◀ ▶ per muovere la nave e **FUOCO** per sparare (un colpo per pressione), con Menu, Select e Start in alto; i primi due quadri conservano le formazioni precedenti.
 - **Galaxy Strike, varianti:** sei modi di entrare in scena, sette formazioni dal quadro 5 e otto coreografie nei quadri bonus, con 1000 punti per ogni squadriglia abbattuta per intero.
 - **Galaxy Strike, formazioni e picchiate dei quadri alti:** dal quadro 5 lo stormo cambia forma (Diamante, Ali, Scacchiera) e il ciclo si ripete; il nome compare nella presentazione del quadro (poi Freccia, Anello e Colonne). Dal quadro 6 le api possono picchiare a zig-zag, dal 8 arrivano dardi veloci, dal 9 le farfalle fanno un arco largo.
