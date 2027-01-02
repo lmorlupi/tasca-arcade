@@ -105,7 +105,7 @@ registerGame({
     }
     function step(dt) {
       const b=puck, edge=rail+r, bound=rail+R;
-      move(me,target.x,target.y,2450,dt);
+      move(me,target.x,target.y,2700,dt);
       // Il portiere esce per recuperare il disco e rientra quando il tiro si allontana.
       const chase=b.y<H*.5 && b.vy>-190;
       const aim=chase ? b.x+13*Math.sin(time*3) : X+(b.x-X)*.57+18*Math.sin(time*4);
