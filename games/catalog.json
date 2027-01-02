@@ -1,5 +1,6 @@
 {
   "games": [
+    "air-hockey.js",
     "mario-kart.js",
     "tetris-color.js",
     "tetris-classico.js",

@@ -15,10 +15,10 @@
 
   let mode = 'boot', inst = null, cur = null, sel = 0, launching = false, audioGeneration = 0, fullRequest = null;
   const held = {};
-  const TOUCH_ONLY = new Set(['isola-felice','biliardo','spaccaquindici','bolle-pop','briscola','scopa','tresette','dama','scacchi','flick-hoops','tetris-classico','brick-rush','incident-rush','stormo']);
+  const TOUCH_ONLY = new Set(['air-hockey','isola-felice','biliardo','spaccaquindici','bolle-pop','briscola','scopa','tresette','dama','scacchi','flick-hoops','tetris-classico','brick-rush','incident-rush','stormo']);
   // Giochi con barra propria in fondo (◀ ▶ FUOCO) e Menu/Select/Start in alto.
   const FIRE_BAR = new Set(['galaxy-strike']);
-  const WIDE_GAMES = new Set(['sfere-ribelli','brick-rush','500run','biliardo','mario-kart','mouse-castle']);
+  const WIDE_GAMES = new Set(['air-hockey','sfere-ribelli','brick-rush','500run','biliardo','mario-kart','mouse-castle']);
   const gameSize = def => {
     let w = def.size[0], h = def.size[1];
     if (WIDE_GAMES.has(def.id) && screenEl.clientWidth > screenEl.clientHeight) {
@@ -605,7 +605,7 @@
     audioGeneration++; audio.stop();
     if (inst && inst.destroy) inst.destroy();
     inst = null; cur = null; mode = 'menu';
-    document.body.classList.remove('playing','padless','pad-peek','landscape-ok','large-pad','fill-height','fire-bar'); orientGame();
+    document.body.classList.remove('playing','hockey','padless','pad-peek','landscape-ok','large-pad','fill-height','fire-bar'); orientGame();
     if (FX) FX.api.clear();
     cv.style.transform = ''; shook = false;
     letSleep();
@@ -626,6 +626,7 @@
       if (fullRequest) await fullRequest;
       // I giochi "flexH" prendono l'altezza che serve a riempire lo schermo senza fasce ai lati.
       document.body.classList.add('playing');
+      document.body.classList.toggle('hockey', def.id === 'air-hockey');
       document.body.classList.toggle('padless', TOUCH_ONLY.has(def.id));
       document.body.classList.toggle('fire-bar', FIRE_BAR.has(def.id));
       document.body.classList.toggle('landscape-ok', WIDE_GAMES.has(def.id));

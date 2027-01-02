@@ -377,3 +377,16 @@ ol.help b { color: #ffe27a; }
 .playing.fire-bar .gbc { bottom: 0; height: auto; max-height: none; padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 18px)); }
 .ios-home body.playing.fire-bar .gbc { padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 2px)); }
 .playing.fire-bar .firebar { padding-bottom: 4px; }
+
+/* Air Hockey lascia libero il lato del giocatore anche dopo la rotazione. */
+body.playing.hockey .gbc {
+  width: 100%; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #051122; border-radius: 0;
+}
+.playing.hockey .bezel { padding: 0; }
+.playing.hockey .meta {
+  position: absolute; z-index: 4; top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right)); width: auto; margin: 0;
+}
+.playing.hockey .meta > :not(.home), .playing.hockey .pad { display: none !important; }
+.playing.hockey .meta .home { background: #101932bf; color: #d7edff; box-shadow: none; }
