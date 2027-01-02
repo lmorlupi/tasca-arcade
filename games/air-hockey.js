@@ -2,28 +2,26 @@ registerGame({
   id: 'air-hockey', title: 'AIR HOCKEY', license: 'MIT',
   color: '#16d9ff', bg: '#051122', inputs: ['SWIPE'],
   blurb: 'Scorri il dito per colpire il disco con la mazza azzurra. Vince chi segna 7 gol.',
-  size: [400, 780], flexH: true, fillHeight: true,
+  size: [400, 780], flexH: true, flexMin: 1.4, fillHeight: true,
   create(api) {
     const { g, cv } = api;
     const blue = '#28e6ff', red = '#ff4269', gold = '#ffce47';
     const W = 400, X = W / 2, rail = 10, goal = 82, R = 32, r = 15;
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-    let H, wide, scale, table, time = 0, pointer = null, phase = 'ready', delay = 0;
-    let mine = 0, theirs = 0, scored, paused = false, idle = 0;
+    let H, scale, table, time = 0, pointer = null, phase = 'ready', delay = 0;
+    let mine = 0, theirs = 0, scored, paused = false, idle = 0, pinned = 0;
     const me = {}, cpu = {}, puck = {}, target = {}, trail = [], sparks = [];
     function faceoff() {
       Object.assign(me, { x: X, y: H * .845 });
       Object.assign(cpu, { x: X, y: H * .155 });
-      Object.assign(target, me);
+      if (pointer===null) Object.assign(target, me);
       Object.assign(puck, { x: X, y: H * .64, vx: 0, vy: 0 });
-      pointer = null;
-      trail.length = sparks.length = idle = 0;
+      trail.length = sparks.length = idle = pinned = 0;
     }
     function resize(w,h) {
-      wide = w > h;
-      scale = Math.min(w,h) / W;
+      scale = w / W;
       const previous = H;
-      H = Math.max(w,h) / scale;
+      H = h / scale;
       if (!previous || phase === 'ready') faceoff();
       else {
         for (const p of [me,cpu,puck,target]) p.y *= H / previous;
@@ -37,7 +35,7 @@ registerGame({
       if (player) mine++; else theirs++;
       phase = Math.max(mine,theirs) === 7 ? 'over' : 'goal';
       delay = phase === 'over' ? .6 : 1;
-      pointer = null;
+      if (phase==='over') pointer = null;
       api.haptic(32);
       api.beep(player ? 880 : 175, .23, 'sine', .15);
       spray(puck.x, player ? rail : H-rail, player ? blue : red, 36);
@@ -81,6 +79,29 @@ registerGame({
         api.beep(p===me ? 650 : 430,.055,'triangle',.17);
       }
     }
+    // Se due vincoli continuano a sovrapporsi, cerca la prima uscita libera
+    // lungo la circonferenza della mazza, senza attraversare una sponda.
+    function releasePuck(dt) {
+      const b=puck, edge=rail+r, gap=R+r;
+      const distance=p=>Math.hypot(b.x-p.x,b.y-p.y);
+      const near=distance(me)<distance(cpu) ? me : cpu;
+      pinned=distance(near)<gap-.01 ? pinned+dt : 0;
+      if (pinned<.075) return;
+      const angle=Math.atan2(b.y-near.y,b.x-near.x);
+      for (let i=1;i<=36;i++) {
+        for (const sign of [-1,1]) {
+          const a=angle+sign*i*Math.PI/36;
+          const x=near.x+(gap+1)*Math.cos(a), y=near.y+(gap+1)*Math.sin(a);
+          if (x<edge || x>W-edge || y<edge || y>H-edge) continue;
+          const other=near===me ? cpu : me;
+          if (Math.hypot(x-other.x,y-other.y)<gap) continue;
+          const speed=380/Math.hypot(x-b.x,y-b.y);
+          b.vx=(x-b.x)*speed; b.vy=(y-b.y)*speed;
+          b.x=x; b.y=y; pinned=0;
+          return;
+        }
+      }
+    }
     function step(dt) {
       const b=puck, edge=rail+r, bound=rail+R;
       move(me,target.x,target.y,2450,dt);
@@ -106,6 +127,7 @@ registerGame({
           b.y=clamp(b.y,edge,H-edge);
         }
       }
+      if (phase==='play') releasePuck(dt);
       // Sblocca i rimbalzi quasi paralleli alla linea di metà campo.
       idle=(b.vx || b.vy) && Math.abs(b.vy)<32 ? idle+dt : 0;
       if (idle>1.3) { b.vy=b.y<H/2 ? 185 : -185; idle=0; }
@@ -134,13 +156,14 @@ registerGame({
     }
     function onPointer(e) {
       if (e.type==='down' && pointer===null) {
-        if (phase==='goal' || delay>0) return;
+        if (phase==='over' && delay>0) return;
         if (phase==='over') { mine=theirs=0; faceoff(); }
-        paused=false; phase='play'; pointer=e.id;
+        paused=false; pointer=e.id;
+        if (phase!=='goal') phase='play';
       }
       if (pointer!==e.id) return;
       if (e.type==='up') { pointer=null; if (e.cancelled) Object.assign(target,me); return; }
-      const x=(wide ? e.y : e.x)/scale, y=wide ? H-e.x/scale : e.y/scale;
+      const x=e.x/scale, y=e.y/scale;
       target.x=clamp(x,rail+R,W-rail-R);
       target.y=clamp(y-clamp((H-y)*.48,0,45),H/2+R,H-rail-R);
     }
@@ -216,18 +239,17 @@ registerGame({
       }
     }
     function label(str,x,y,size,color) {
-      g.save(); g.translate(x,y); if(wide) g.rotate(-Math.PI/2);
+      g.save(); g.translate(x,y);
       g.textAlign='center'; g.textBaseline='middle';
       g.font='900 '+size+'px system-ui, sans-serif'; g.fillStyle=color;
       g.fillText(str,0,0); g.restore();
     }
     function render() {
       g.save(); g.scale(scale,scale);
-      if(wide) { g.translate(H,0); g.rotate(Math.PI/2); }
       g.drawImage(table,0,0,W,H);
       const mid=H/2;
-      label(theirs,wide ? 60 : 48,mid-35,40,red);
-      label(mine,wide ? 60 : 48,mid+35,40,blue);
+      label(theirs,48,mid-35,40,red);
+      label(mine,48,mid+35,40,blue);
       if (phase==='play' || phase==='ready') {
         trail.forEach((p,i)=>circle(g,p.x,p.y,r-i*1.4,'rgba(255,186,37,'+(.24-i*.025)+')'));
         piece(puck,gold,'#a74b00');
@@ -241,7 +263,7 @@ registerGame({
         circle(g,X,mid,53,'#101d35');
       }
       if (phase==='ready' || paused) {
-        label(paused?'PAUSA':'AIR HOCKEY',X,mid-11,wide?20:22,'#fff');
+        label(paused?'PAUSA':'AIR HOCKEY',X,mid-11,22,'#fff');
         label(paused?'Tocca per riprendere':'Scorri per colpire',X,mid+15,14,blue);
       } else if (phase!=='play') {
         label(phase==='over' ? (scored?'HAI VINTO':'HAI PERSO') : 'GOL!',X,mid-10,28,scored?blue:red);

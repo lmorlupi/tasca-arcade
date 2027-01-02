@@ -18,7 +18,7 @@
   const TOUCH_ONLY = new Set(['air-hockey','isola-felice','biliardo','spaccaquindici','bolle-pop','briscola','scopa','tresette','dama','scacchi','flick-hoops','tetris-classico','brick-rush','incident-rush','stormo']);
   // Giochi con barra propria in fondo (◀ ▶ FUOCO) e Menu/Select/Start in alto.
   const FIRE_BAR = new Set(['galaxy-strike']);
-  const WIDE_GAMES = new Set(['air-hockey','sfere-ribelli','brick-rush','500run','biliardo','mario-kart','mouse-castle']);
+  const WIDE_GAMES = new Set(['sfere-ribelli','brick-rush','500run','biliardo','mario-kart','mouse-castle']);
   const gameSize = def => {
     let w = def.size[0], h = def.size[1];
     if (WIDE_GAMES.has(def.id) && screenEl.clientWidth > screenEl.clientHeight) {
