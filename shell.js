@@ -642,7 +642,7 @@
       screenEl.style.background = def.bg || '';
       dpadEl.classList.toggle('compact', !!def.compactPad);
       cv.classList.remove('off'); menuEl.classList.add('off');
-      cur = def; mode = 'game'; audioGeneration++; orientGame();
+      ptrBox = null; cur = def; mode = 'game'; audioGeneration++; orientGame();
       for (const k in held) if (k !== 'a' && k !== 'start') { delete held[k]; lite(k, false); }
       tilt.calibrate();
       if (def.community) { cv.classList.add('off'); }
@@ -818,7 +818,7 @@
     }
     const { k, ox, oy } = ptrBox;
     const send = (p, t) => inst && inst.onPointer({
-      type: t === 'cancel' ? 'up' : t, cancelled: t === 'cancel', id: e.pointerId, t: p.timeStamp,
+      type: t === 'cancel' ? 'up' : t, cancelled: t === 'cancel', id: e.pointerId, pointerType: e.pointerType, t: p.timeStamp,
       x: (p.clientX - ox) / k, y: (p.clientY - oy) / k,
     });
     // Il telefono legge il dito più spesso dello schermo: i punti intermedi rendono più precisi scatti e trascinamenti.
@@ -843,6 +843,11 @@
   $('padToggle').addEventListener('pointerup', e => { e.preventDefault(); togglePad(); });
   $('padToggle').addEventListener('click', e => { if (e.detail === 0) togglePad(); });
   ['down', 'move', 'up', 'cancel'].forEach(t => cv.addEventListener('pointer' + t, ptr(t)));
+
+  const hockeyMouseMove = ptr('move');
+  window.addEventListener('pointermove', e => {
+    if (cur?.id === 'air-hockey' && e.pointerType === 'mouse' && e.target !== cv) hockeyMouseMove(e);
+  });
 
   let attemptedFullscreen = false;
   const goFull = e => {

@@ -8,13 +8,14 @@ registerGame({
     const blue = '#28e6ff', red = '#ff4269', gold = '#ffce47';
     const W = 400, X = W / 2, rail = 10, goal = 82, R = 32, r = 15;
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    let mouseActive = false;
     let H, scale, table, time = 0, pointer = null, phase = 'ready', delay = 0;
     let mine = 0, theirs = 0, scored, paused = false, idle = 0, pinned = 0;
     const me = {}, cpu = {}, puck = {}, target = {}, trail = [], sparks = [];
     function faceoff() {
       Object.assign(me, { x: X, y: H * .845 });
       Object.assign(cpu, { x: X, y: H * .155 });
-      if (pointer===null) Object.assign(target, me);
+      if (pointer===null && !mouseActive) Object.assign(target, me);
       Object.assign(puck, { x: X, y: H * .64, vx: 0, vy: 0 });
       trail.length = sparks.length = idle = pinned = 0;
     }
@@ -35,7 +36,7 @@ registerGame({
       if (player) mine++; else theirs++;
       phase = Math.max(mine,theirs) === 7 ? 'over' : 'goal';
       delay = phase === 'over' ? .6 : 1;
-      if (phase==='over') pointer = null;
+      if (phase==='over') { pointer = null; mouseActive = false; }
       api.haptic(32);
       api.beep(player ? 880 : 175, .23, 'sine', .15);
       spray(puck.x, player ? rail : H-rail, player ? blue : red, 36);
@@ -155,17 +156,26 @@ registerGame({
       for (let i=0;i<n && phase==='play';i++) step(dt/n);
     }
     function onPointer(e) {
-      if (e.type==='down' && pointer===null) {
+      const mouse=e.pointerType==='mouse';
+      const x=e.x/scale, y=e.y/scale;
+      // Il mouse segue il cursore senza trascinamento. Un tocco attivo ha la precedenza.
+      if (mouse && pointer!==null) return;
+      if (mouse && e.type==='move') {
+        if (phase==='over' || paused) return;
+        if (phase==='ready') {
+          if (y<H/2 || x<0 || x>W) return;
+          phase='play';
+        }
+      } else if (e.type==='down' && pointer===null) {
         if (phase==='over' && delay>0) return;
         if (phase==='over') { mine=theirs=0; faceoff(); }
-        paused=false; pointer=e.id;
+        paused=false; if (!mouse) pointer=e.id;
         if (phase!=='goal') phase='play';
-      }
-      if (pointer!==e.id) return;
+      } else if (mouse || pointer!==e.id) return;
       if (e.type==='up') { pointer=null; if (e.cancelled) Object.assign(target,me); return; }
-      const x=e.x/scale, y=e.y/scale;
+      mouseActive=mouse;
       target.x=clamp(x,rail+R,W-rail-R);
-      target.y=clamp(y-clamp((H-y)*.48,0,45),H/2+R,H-rail-R);
+      target.y=clamp(mouse ? y : y-clamp((H-y)*.48,0,45),H/2+R,H-rail-R);
     }
 
     function circle(c,x,y,size,fill,stroke,width=1) {
@@ -273,7 +283,7 @@ registerGame({
     }
     resize(cv.width,cv.height);
     return {update,render,onPointer,onResize:resize,onHide() {
-      pointer=null; paused=phase==='play'; Object.assign(target,me);
+      pointer=null; mouseActive=false; paused=phase==='play'; Object.assign(target,me);
     }};
   }
 });
